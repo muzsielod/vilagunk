@@ -421,8 +421,9 @@ private fun DescriptionPanel(stage: Stage, part: Hotspot, modifier: Modifier = M
 private fun ZoomScene(subject: Subject, stageIndex: Int, spot: String, zoom: Float, pan: Offset, resetToken: Int, onTransform: (Float, Offset, Offset, Offset, Size) -> Unit) {
     val imageName = when (subject.atlasId) {
         "ladybug" -> "img/ladybug.jpg"
-        "girl" -> "img/girl.jpg"
-        "paramecium" -> "img/paramecium.jpg"
+        // The legacy filenames contain the opposite illustrations.
+        "girl" -> "img/paramecium.jpg"
+        "paramecium" -> "img/girl.jpg"
         "dog" -> when (stageIndex) {
             0 -> "img/1798375741289.jpg"
             1 -> "img/1798375783621.jpg"
