@@ -174,7 +174,13 @@ private fun VilagunkApp() {
     fun selectSpot(index: Int) {
         if (selected == null || index !in selected.spots.indices) return
         spotIndex = index
-        zoom = if (index == 0) 1f else 2f
+        val selectedLabel = selected.spots[index].label
+        zoom = when {
+            index == 0 -> 1f
+            selected.atlasId == "ladybug" && selectedLabel in listOf("Egész bogár", "Páncél", "Szárny") -> 2f
+            selected.atlasId == "girl" && selectedLabel == "Bőr" -> 4f
+            else -> 1.5f
+        }
         panX = 0f
         panY = 0f
         resetToken++
