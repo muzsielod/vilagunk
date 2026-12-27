@@ -139,6 +139,7 @@ private fun VilagunkApp() {
     var panX by rememberSaveable { mutableFloatStateOf(0f) }
     var panY by rememberSaveable { mutableFloatStateOf(0f) }
     var info by rememberSaveable { mutableStateOf(true) }
+    var showCredits by rememberSaveable { mutableStateOf(false) }
     var spotIndex by rememberSaveable { mutableIntStateOf(0) }
     var resetToken by rememberSaveable { mutableIntStateOf(0) }
     val selected = subjects.getOrNull(selectedIndex)
@@ -229,6 +230,7 @@ private fun VilagunkApp() {
                             Text(selected.name, fontSize = if (isLandscape) 17.sp else 20.sp, fontWeight = FontWeight.Bold)
                             Text(spot, fontSize = 12.sp, color = Color.Gray)
                         }
+                        TextButton(onClick = { showCredits = true }) { Text("Képek", fontSize = 13.sp) }
                         TextButton(onClick = { resetExploration() }) { Text("Újrakezdés", fontSize = 13.sp) }
                     }
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -258,6 +260,28 @@ private fun VilagunkApp() {
                         if (info) DescriptionPanel(stage, Modifier.fillMaxWidth())
                     }
                 }
+            }
+            if (showCredits) {
+                AlertDialog(
+                    onDismissRequest = { showCredits = false },
+                    title = { Text("A képek forrásai") },
+                    text = {
+                        Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                            Text(
+                                "Katicabogár – teljes fotó: CECILIJA1122, CC0 1.0.\n\n" +
+                                "Katicabogár makrofotó: Mathieu Landretti, CC BY-SA 4.0.\n\n" +
+                                "Bogár fedőszárny SEM: Gabriel Ewig, CC BY 4.0. Külön minta, nem a kezdőfotón szereplő állat.\n\n" +
+                                "Kutya: Editor abcdef, CC0 1.0.\n\n" +
+                                "Kislány: Monica Gozalo, CC0 1.0 (eredeti Unsplash-közzététel 2017. június 5. előtt).\n\n" +
+                                "Emberi bőr szövettana: Pathologist without beard, CC BY 4.0. Általános szövettani minta.\n\n" +
+                                "Papucsállatka: MTadey, CC BY 4.0.\n\n" +
+                                "A forrásoldalak és licencfeltételek: ASSET_CREDITS.md a projektben.",
+                                fontSize = 13.sp, lineHeight = 19.sp
+                            )
+                        }
+                    },
+                    confirmButton = { TextButton(onClick = { showCredits = false }) { Text("Bezárás") } }
+                )
             }
         }
     }
