@@ -1,5 +1,6 @@
 package hu.muzsielod.vilagunk
 
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -9,6 +10,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -78,6 +81,7 @@ private fun VilagunkApp() {
     val spot = selected?.spots?.getOrNull(spotIndex) ?: selected?.spots?.firstOrNull().orEmpty()
     val stage = stages[(ln(zoom.coerceAtLeast(1f)) / ln(2f)).toInt().coerceIn(stages.indices)]
     val pagerState = rememberPagerState(pageCount = { subjects.size })
+    val isLandscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     fun resetExploration() {
         zoom = 1f
@@ -147,18 +151,21 @@ private fun VilagunkApp() {
                 }
             } else {
                 Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = if (isLandscape) 0.dp else 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         TextButton(onClick = {
                             selectedIndex = -1
                             resetExploration()
                         }) { Text("‹ Vissza", fontSize = 15.sp) }
                         Column(Modifier.weight(1f)) {
-                            Text(selected.name, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                            Text(selected.name, fontSize = if (isLandscape) 17.sp else 20.sp, fontWeight = FontWeight.Bold)
                             Text(spot, fontSize = 12.sp, color = Color.Gray)
                         }
                         TextButton(onClick = { resetExploration() }) { Text("Újrakezdés", fontSize = 13.sp) }
                     }
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
                         selected.spots.forEachIndexed { index, label ->
                             key(selected.name, index) {
                                 FilterChip(
@@ -168,50 +175,100 @@ private fun VilagunkApp() {
                                         zoom = 1f
                                         panX = 0f
                                         panY = 0f
+                                        resetToken++
                                     },
                                     label = { Text(label) }
                                 )
                             }
                         }
                     }
-                    Box(Modifier.weight(1f).fillMaxWidth().padding(10.dp)) {
-                        ZoomScene(
-                            subject = selected,
-                            zoom = zoom,
-                            pan = Offset(panX, panY),
-                            resetToken = resetToken,
-                            onTransform = { factor, centroid, delta, center ->
-                                val nextZoom = (zoom * factor).coerceIn(1f, 128f)
-                                val appliedFactor = nextZoom / zoom
-                                // Keep the content point under the fingers stationary while scaling.
-                                panX = centroid.x - center.x - (centroid.x - center.x - panX) * appliedFactor + delta.x
-                                panY = centroid.y - center.y - (centroid.y - center.y - panY) * appliedFactor + delta.y
-                                zoom = nextZoom
+                    if (isLandscape) {
+                        Row(Modifier.weight(1f).fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Box(Modifier.weight(1f).fillMaxHeight()) {
+                                ZoomScene(
+                                    subject = selected,
+                                    zoom = zoom,
+                                    pan = Offset(panX, panY),
+                                    resetToken = resetToken,
+                                    onTransform = { factor, centroid, delta, center ->
+                                        val nextZoom = (zoom * factor).coerceIn(1f, 128f)
+                                        val appliedFactor = nextZoom / zoom
+                                        panX = centroid.x - center.x - (centroid.x - center.x - panX) * appliedFactor + delta.x
+                                        panY = centroid.y - center.y - (centroid.y - center.y - panY) * appliedFactor + delta.y
+                                        zoom = nextZoom
+                                    }
+                                )
+                                Column(Modifier.align(Alignment.TopEnd).padding(8.dp), horizontalAlignment = Alignment.End) {
+                                    Surface(color = Color(0xCC18332F), shape = RoundedCornerShape(12.dp)) {
+                                        Text("Nagyítás: " + String.format(java.util.Locale("hu", "HU"), "%.1f", zoom) + "×", Modifier.padding(8.dp), color = Color.White, fontSize = 11.sp)
+                                    }
+                                    Spacer(Modifier.height(4.dp))
+                                    Surface(color = Color(0xCC18332F), shape = RoundedCornerShape(12.dp)) {
+                                        Text(stage.scale, Modifier.padding(8.dp), color = Color.White, fontSize = 10.sp)
+                                    }
+                                }
+                                FilledTonalButton(onClick = { info = !info }, Modifier.align(Alignment.BottomEnd).padding(8.dp)) {
+                                    Text(if (info) "Leírás elrejtése" else "Mit látok?")
+                                }
                             }
-                        )
-                        Column(Modifier.align(Alignment.TopEnd).padding(12.dp), horizontalAlignment = Alignment.End) {
-                            Surface(color = Color(0xCC18332F), shape = RoundedCornerShape(12.dp)) {
-                                Text("Nagyítás: " + String.format(java.util.Locale("hu", "HU"), "%.1f", zoom) + "×", Modifier.padding(10.dp), color = Color.White, fontSize = 12.sp)
-                            }
-                            Spacer(Modifier.height(5.dp))
-                            Surface(color = Color(0xCC18332F), shape = RoundedCornerShape(12.dp)) {
-                                Text(stage.scale, Modifier.padding(9.dp), color = Color.White, fontSize = 11.sp)
+                            if (info) {
+                                Surface(
+                                    Modifier.width(230.dp).fillMaxHeight(),
+                                    color = Color(0xFFFDFBF4),
+                                    shape = RoundedCornerShape(20.dp),
+                                    shadowElevation = 6.dp
+                                ) {
+                                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.Center) {
+                                        Text(stage.title, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                        Spacer(Modifier.height(6.dp))
+                                        Text(stage.scale, color = Color(0xFF39766B), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                        Spacer(Modifier.height(10.dp))
+                                        Text(stage.text, color = Color(0xFF52645E), fontSize = 13.sp, lineHeight = 18.sp)
+                                        Spacer(Modifier.height(12.dp))
+                                        Text("Két ujjal nagyíts • Húzd a képet", color = Color(0xFF718079), fontSize = 10.sp)
+                                    }
+                                }
                             }
                         }
-                        FilledTonalButton(onClick = { info = !info }, Modifier.align(Alignment.BottomEnd).padding(12.dp)) {
-                            Text(if (info) "Leírás elrejtése" else "Mit látok?")
-                        }
-                    }
-                    if (info) Surface(Modifier.fillMaxWidth(), color = Color(0xFFFDFBF4), shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), shadowElevation = 8.dp) {
-                        Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(stage.title, Modifier.weight(1f), fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                                Text(stage.scale, color = Color(0xFF39766B), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    } else {
+                        Box(Modifier.weight(1f).fillMaxWidth().padding(10.dp)) {
+                            ZoomScene(
+                                subject = selected,
+                                zoom = zoom,
+                                pan = Offset(panX, panY),
+                                resetToken = resetToken,
+                                onTransform = { factor, centroid, delta, center ->
+                                    val nextZoom = (zoom * factor).coerceIn(1f, 128f)
+                                    val appliedFactor = nextZoom / zoom
+                                    panX = centroid.x - center.x - (centroid.x - center.x - panX) * appliedFactor + delta.x
+                                    panY = centroid.y - center.y - (centroid.y - center.y - panY) * appliedFactor + delta.y
+                                    zoom = nextZoom
+                                }
+                            )
+                            Column(Modifier.align(Alignment.TopEnd).padding(12.dp), horizontalAlignment = Alignment.End) {
+                                Surface(color = Color(0xCC18332F), shape = RoundedCornerShape(12.dp)) {
+                                    Text("Nagyítás: " + String.format(java.util.Locale("hu", "HU"), "%.1f", zoom) + "×", Modifier.padding(10.dp), color = Color.White, fontSize = 12.sp)
+                                }
+                                Spacer(Modifier.height(5.dp))
+                                Surface(color = Color(0xCC18332F), shape = RoundedCornerShape(12.dp)) {
+                                    Text(stage.scale, Modifier.padding(9.dp), color = Color.White, fontSize = 11.sp)
+                                }
                             }
-                            Spacer(Modifier.height(5.dp))
-                            Text(stage.text, color = Color(0xFF52645E), fontSize = 14.sp, lineHeight = 20.sp)
-                            Spacer(Modifier.height(8.dp))
-                            Text("Két ujjal nagyíts • Húzd a képet a felfedezéshez", color = Color(0xFF718079), fontSize = 11.sp)
+                            FilledTonalButton(onClick = { info = !info }, Modifier.align(Alignment.BottomEnd).padding(12.dp)) {
+                                Text(if (info) "Leírás elrejtése" else "Mit látok?")
+                            }
+                        }
+                        if (info) Surface(Modifier.fillMaxWidth(), color = Color(0xFFFDFBF4), shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), shadowElevation = 8.dp) {
+                            Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(stage.title, Modifier.weight(1f), fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                                    Text(stage.scale, color = Color(0xFF39766B), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                }
+                                Spacer(Modifier.height(5.dp))
+                                Text(stage.text, color = Color(0xFF52645E), fontSize = 14.sp, lineHeight = 20.sp)
+                                Spacer(Modifier.height(8.dp))
+                                Text("Két ujjal nagyíts • Húzd a képet a felfedezéshez", color = Color(0xFF718079), fontSize = 11.sp)
+                            }
                         }
                     }
                 }
@@ -233,7 +290,8 @@ private fun ZoomScene(subject: Subject, zoom: Float, pan: Offset, resetToken: In
         }
     ) {
         val c = Offset(size.width / 2f, size.height / 2f)
-        withTransform({ translate(pan.x, pan.y); scale(zoom, zoom, c) }) {
+        val baseScale = minOf(size.width / 420f, size.height / 520f).coerceAtLeast(0.1f)
+        withTransform({ translate(pan.x, pan.y); scale(zoom * baseScale, zoom * baseScale, c) }) {
             when (subject.name) {
                 "Bogár" -> {
                     drawCircle(Color(0xFFCA3E36), 118f, c)
