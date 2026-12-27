@@ -483,6 +483,15 @@ private fun ZoomScene(subject: Subject, stageIndex: Int, spot: String, zoom: Flo
                     }
                 }
                 5 -> {
+                    if (spot == "Ruha") {
+                        // Repeating molecular units in a polymer chain; chemistry depends on fibre type.
+                        for (i in 0..9) {
+                            val x=c.x-210f+i*46f
+                            drawLine(Color(0xFF6D8FB8),Offset(x,c.y-24f),Offset(x+46f,c.y+24f),7f)
+                            drawCircle(Color(0xFF4F9B83),17f,Offset(x,c.y-24f))
+                            drawCircle(Color(0xFFE5B45F),17f,Offset(x+46f,c.y+24f))
+                        }
+                    } else {
                     // Schematic DNA double helix: two backbones joined by base-pair rungs.
                     for (i in 0..18) {
                         val y = c.y - 210f + i*23f
@@ -499,6 +508,7 @@ private fun ZoomScene(subject: Subject, stageIndex: Int, spot: String, zoom: Flo
                         drawLine(Color(0xFFE5B45F), Offset(x1,y), Offset(x2,y), 6f)
                         drawCircle(Color(0xFF398B83), 8f, Offset(x1,y))
                         drawCircle(Color(0xFF4E77B5), 8f, Offset(x2,y))
+                    }
                     }
                 }
                 6 -> {
