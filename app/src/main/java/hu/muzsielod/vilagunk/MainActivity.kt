@@ -185,12 +185,19 @@ private fun atlasPath(subject: Subject, spot: String, stage: Int): String? {
 private fun rememberAtlasImage(path: String?): ImageBitmap? {
     val context = LocalContext.current
     val state by produceState<ImageBitmap?>(initialValue = null, path) {
-        value = if (path == null) null else withContext(Dispatchers.IO) {
-            runCatching {
-                context.assets.open(path).use { stream ->
-                    BitmapFactory.decodeStream(stream)?.asImageBitmap()
-                }
-            }.getOrNull()
+        if (path == null) {
+            value = null
+        } else {
+            // Keep the previous layer visible while the next atlas image is decoded.
+            // Crossfade can then blend directly from old to new without a white flash.
+            val loaded = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.assets.open(path).use { stream ->
+                        BitmapFactory.decodeStream(stream)?.asImageBitmap()
+                    }
+                }.getOrNull()
+            }
+            if (loaded != null) value = loaded
         }
     }
     return state
