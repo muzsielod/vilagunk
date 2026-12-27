@@ -141,8 +141,6 @@ private val dogStages = listOf(
     Stage("A bőrfelszín és a szőrtüszők", "a bőr felszíne", "A szőrszálak a bőr apró nyílásaiból lépnek ki. A szőrtüsző a bőrben helyezkedik el; a szőrszál nem maga a bőr."),
     Stage("A bőrszövet", "sok egymáshoz kapcsolódó sejt", "A bőr több rétegből és különböző szövetekből áll. A képen a szőrtüszők körüli hámszövet és a szomszédos sejtek láthatók."),
     Stage("Egyetlen hámsejt", "egy keratinocita", "Most már egyetlen bőrsejtet, egy keratinocitát látunk. A hámsejtek többek között keratint termelnek, és védőréteget alkotnak."),
-    Stage("A hámsejt részei", "sejtalkotók", "A sejtmembrán határolja a sejtet; belül a sejtmag, a sejtplazma és a sejtszervecskék találhatók."),
-    Stage("A sejtmag és a sejtszervecskék", "mikrométeres részletek", "A mitokondriumok energiát szolgáltatnak, a riboszómák fehérjéket készítenek, a sejtmag pedig a DNS nagy részét tárolja."),
     Stage("A sejtmag belső szerkezete", "kromatin és DNS", "A DNS fehérjékkel együtt kromatint alkot. A kromatin a sejtmagban található, és a genetikai információt hordozza."),
     Stage("A DNS kibontott szerkezete", "kettős spirál", "A DNS hosszú molekula, amely két egymás köré csavarodó szálból áll. A képen a kromatin és a DNS közötti kapcsolat is látható."),
     Stage("A DNS kettős spirálja", "molekuláris lépték", "A DNS két szálát egymással párosodó bázisok kapcsolják össze. A sorrendjük tárolja az örökítő információt."),
@@ -259,7 +257,7 @@ private fun VilagunkApp() {
         resetToken++
     }
     fun updateTransform(factor: Float, centroid: Offset, delta: Offset, center: Offset, sceneSize: Size) {
-        val maxZoom = if (selected?.atlasId == "dog") 4096f else 128f
+        val maxZoom = if (selected?.atlasId == "dog") 2048f else 128f
         val nextZoom = (zoom * factor).coerceIn(1f, maxZoom)
         val applied = nextZoom / zoom
         val rawX = centroid.x - center.x - (centroid.x - center.x - panX) * applied + delta.x
@@ -422,23 +420,18 @@ private fun ZoomScene(subject: Subject, stageIndex: Int, spot: String, zoom: Flo
             2 -> "img/1798375911811.jpg"
             3 -> "img/1798376178335.jpg"
             4 -> "img/1798376227524.jpg"
-            5 -> "img/1798376248499.jpg"
-            6 -> "img/1798376300705.jpg"
-            7 -> "img/1798376353817.jpg"
-            8 -> "img/1798376466954.jpg"
-            9 -> "img/1798376495098.jpg"
-            10 -> "img/1798376560989.jpg"
-            11 -> "img/1798376588525.jpg"
+            5 -> "img/1798376353817.jpg"
+            6 -> "img/1798376466954.jpg"
+            7 -> "img/1798376495098.jpg"
+            8 -> "img/1798376560989.jpg"
+            9 -> "img/1798376588525.jpg"
             else -> "img/1798376747915.jpg"
         }
         else -> "img/paramecium.jpg"
     }
     val bitmap = rememberAtlasImage(imageName)
     Canvas(
-        Modifier.fillMaxSize().clipToBounds().background(
-            Brush.linearGradient(listOf(subject.tint.copy(alpha = .35f), Color(0xFF526E65))),
-            RoundedCornerShape(24.dp)
-        ).pointerInput(subject.name, resetToken) {
+        Modifier.fillMaxSize().clipToBounds().background(Color.White).pointerInput(subject.name, resetToken) {
             detectTransformGestures { centroid, delta, factor, _ ->
                 onTransform(factor, centroid, delta, Offset(size.width / 2f, size.height / 2f), Size(size.width.toFloat(), size.height.toFloat()))
             }
