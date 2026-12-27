@@ -10,6 +10,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -42,6 +43,17 @@ private data class Subject(
 )
 
 private data class Stage(val title: String, val scale: String, val text: String)
+
+private fun hotspotPositions(subject: Subject): List<Offset> {
+    // Coordinates are in the illustration's 420 × 520 design space, relative to center.
+    val points = when (subject.name) {
+        "Bogár" -> listOf(Offset(0f, 0f), Offset(0f, -128f), Offset(0f, 18f), Offset(-58f, 20f), Offset(112f, 105f))
+        "Kutya" -> listOf(Offset(0f, 0f), Offset(0f, -84f), Offset(92f, 10f), Offset(-28f, -120f), Offset(0f, 100f))
+        "Kislány" -> listOf(Offset(0f, 0f), Offset(78f, -92f), Offset(0f, -166f), Offset(-28f, -120f), Offset(0f, 90f), Offset(0f, 100f))
+        else -> listOf(Offset(0f, 0f), Offset(0f, -72f), Offset(65f, 8f), Offset(-15f, -10f))
+    }
+    return points.take(subject.spots.size)
+}
 
 // The launch carousel order is intentional: single-celled life, insect, dog, little girl.
 private val subjects = listOf(
