@@ -2,16 +2,19 @@ package hu.muzsielod.vilagunk
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTransformGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -26,18 +29,26 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.ln
 
-private data class Subject(val name: String, val emoji: String, val tint: Color, val intro: String, val spots: List<String>)
+private data class Subject(
+    val name: String,
+    val emoji: String,
+    val tint: Color,
+    val intro: String,
+    val spots: List<String>
+)
+
 private data class Stage(val title: String, val scale: String, val text: String)
 
+// The launch carousel order is intentional: single-celled life, insect, dog, little girl.
 private val subjects = listOf(
-    Subject("Bogár", "🐞", Color(0xFFE45B52), "Fedezd fel a katicabogár pöttyeit, páncélját, szárnyait és apró lábait!", listOf("Egész bogár", "Szem", "Páncél", "Szárny", "Láb")),
+    Subject("Egysejtű élőlény", "🦠", Color(0xFF69A98A), "Egyetlen sejtben is elfér egy teljes élőlény. Fedezd fel, mi található benne!", listOf("Egysejtű", "Sejthártya", "Sejtplazma", "Sejtmag")),
+    Subject("Bogár", "🐞", Color(0xFFE45B52), "Fedezd fel a bogár pöttyeit, páncélját, szárnyait és apró lábait!", listOf("Egész bogár", "Szem", "Páncél", "Szárny", "Láb")),
     Subject("Kutya", "🐶", Color(0xFFD49A58), "Nézz közelről a kutya orrához, szőréhez, tappancsához és szeméhez!", listOf("Egész kutya", "Orr", "Szőr", "Szem", "Tappancs")),
-    Subject("Ember", "🧒", Color(0xFF62A9C9), "Ismerd meg a bőr, a haj, a szem és a test apró építőelemeit!", listOf("Egész ember", "Bőr", "Haj", "Szem", "Izom")),
-    Subject("Egysejtű", "🦠", Color(0xFF69A98A), "Vannak olyan élőlények, amelyek egész teste egyetlen sejtből áll!", listOf("Egysejtű", "Sejthártya", "Sejtplazma", "Sejtmag"))
+    Subject("Kislány", "👧", Color(0xFF62A9C9), "Ismerd meg a bőr, a haj, a szem és az izmok apró építőelemeit!", listOf("Egész test", "Bőr", "Haj", "Szem", "Izom"))
 )
 
 private val stages = listOf(
-    Stage("A teljes élőlény", "méter – centiméter", "Innen indul a felfedezés. Válassz ki egy érdekes testrészt, és közelíts rá két ujjal!"),
+    Stage("A teljes élőlény", "méter – centiméter", "Innen indul a felfedezés. Válassz ki egy érdekes részt, és közelíts rá két ujjal!"),
     Stage("A felszín", "centiméter – milliméter", "A felszín sok apró részletből áll. A nagyítás megmutathatja a mintázatokat és a felszíni formákat."),
     Stage("Szövetek", "milliméter – mikrométer", "Sok hasonló sejt együtt szöveteket alkot. Ezek közösen végeznek feladatokat."),
     Stage("Sejtek", "kb. 10–100 µm", "A sejt az élőlények egyik alapvető építőegysége. Sok sejt csak mikroszkóppal látható."),
@@ -56,60 +67,124 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun VilagunkApp() {
-    var subject by remember { mutableStateOf<Subject?>(null) }
-    var zoom by remember { mutableFloatStateOf(1f) }
-    var pan by remember { mutableStateOf(Offset.Zero) }
-    var info by remember { mutableStateOf(true) }
-    var spot by remember { mutableStateOf("") }
+    var selectedIndex by rememberSaveable { mutableIntStateOf(-1) }
+    var zoom by rememberSaveable { mutableFloatStateOf(1f) }
+    var panX by rememberSaveable { mutableFloatStateOf(0f) }
+    var panY by rememberSaveable { mutableFloatStateOf(0f) }
+    var info by rememberSaveable { mutableStateOf(true) }
+    var spotIndex by rememberSaveable { mutableIntStateOf(0) }
+    val selected = subjects.getOrNull(selectedIndex)
+    val spot = selected?.spots?.getOrNull(spotIndex) ?: selected?.spots?.firstOrNull().orEmpty()
     val stage = stages[(ln(zoom.coerceAtLeast(1f)) / ln(2f)).toInt().coerceIn(stages.indices)]
+    val pagerState = rememberPagerState(pageCount = { subjects.size })
+
+    fun resetExploration() {
+        zoom = 1f
+        panX = 0f
+        panY = 0f
+        spotIndex = 0
+        info = true
+    }
+
+    BackHandler(enabled = selected != null) {
+        selectedIndex = -1
+        resetExploration()
+    }
 
     MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF276B61), background = Color(0xFFF5F2E9))) {
         Surface(Modifier.fillMaxSize(), color = Color(0xFFF5F2E9)) {
-            if (subject == null) {
-                Column(Modifier.fillMaxSize().padding(vertical = 30.dp)) {
-                    Text("Világunk", Modifier.padding(horizontal = 22.dp), fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF23443D))
-                    Text("Utazás a parányok világába", Modifier.padding(horizontal = 22.dp), color = Color(0xFF687A74))
-                    Spacer(Modifier.height(24.dp))
-                    Text("Mit fedezzünk fel?", Modifier.padding(horizontal = 22.dp), fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(12.dp))
-                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        subjects.forEach { item ->
-                            Card(onClick = { subject = item; spot = item.spots.first(); zoom = 1f; pan = Offset.Zero },
-                                Modifier.width(235.dp).height(290.dp), shape = RoundedCornerShape(26.dp),
-                                colors = CardDefaults.cardColors(containerColor = Color.White)) {
-                                Column(Modifier.fillMaxSize()) {
-                                    Box(Modifier.fillMaxWidth().weight(1f).background(Brush.verticalGradient(listOf(item.tint.copy(alpha = .24f), item.tint.copy(alpha = .05f)))), contentAlignment = Alignment.Center) {
-                                        Text(item.emoji, fontSize = 90.sp)
-                                    }
-                                    Column(Modifier.padding(16.dp)) {
-                                        Text(item.name, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                                        Text(item.intro, fontSize = 12.sp, color = Color(0xFF687A74), lineHeight = 17.sp)
-                                    }
-                                }
+            if (selected == null) {
+                Box(Modifier.fillMaxSize()) {
+                    HorizontalPager(
+                        state = pagerState,
+                        modifier = Modifier.fillMaxSize(),
+                        key = { page -> subjects[page].name }
+                    ) { page ->
+                        val item = subjects[page]
+                        Box(
+                            Modifier.fillMaxSize().background(
+                                Brush.verticalGradient(listOf(item.tint.copy(alpha = .30f), Color(0xFFF5F2E9), item.tint.copy(alpha = .12f)))
+                            ).clickable {
+                                selectedIndex = page
+                                resetExploration()
                             }
+                        ) {
+                            Column(
+                                Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = 28.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(item.emoji, fontSize = 150.sp)
+                                Spacer(Modifier.height(20.dp))
+                                Text(item.name, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF23443D))
+                                Spacer(Modifier.height(10.dp))
+                                Text(item.intro, fontSize = 17.sp, lineHeight = 25.sp, color = Color(0xFF52645E))
+                            }
+                            Column(
+                                Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 24.dp, vertical = 28.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                FilledTonalButton(onClick = {
+                                    selectedIndex = page
+                                    resetExploration()
+                                }, modifier = Modifier.fillMaxWidth().height(54.dp)) {
+                                    Text("Felfedezem", fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                                }
+                                Spacer(Modifier.height(14.dp))
+                                Text("Húzd oldalra a következő élőlényhez  •  ${page + 1}/${subjects.size}", color = Color(0xFF60716B), fontSize = 12.sp)
+                            }
+                            Text(
+                                "Világunk",
+                                Modifier.align(Alignment.TopCenter).padding(top = 28.dp),
+                                fontSize = 23.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF23443D)
+                            )
                         }
                     }
-                    Spacer(Modifier.height(24.dp))
-                    Text("Hogyan működik?", Modifier.padding(horizontal = 22.dp), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Text("Válassz egy élőlényt, majd két ujjal közelíts rá a részletekre. A nagyítás során egyre kisebb világokat ismerhetsz meg.", Modifier.padding(horizontal = 22.dp, vertical = 8.dp), color = Color(0xFF60716B), fontSize = 14.sp, lineHeight = 21.sp)
                 }
             } else {
                 Column(Modifier.fillMaxSize()) {
-                    Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = { subject = null; zoom = 1f; pan = Offset.Zero }) { Text("‹ Vissza") }
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = {
+                            selectedIndex = -1
+                            resetExploration()
+                        }) { Text("‹ Vissza", fontSize = 15.sp) }
                         Column(Modifier.weight(1f)) {
-                            Text(subject!!.name, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                            Text(selected.name, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                             Text(spot, fontSize = 12.sp, color = Color.Gray)
                         }
-                        TextButton(onClick = { zoom = 1f; pan = Offset.Zero }) { Text("Újrakezdés") }
+                        TextButton(onClick = { resetExploration() }) { Text("Újrakezdés", fontSize = 13.sp) }
                     }
-                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        subject!!.spots.forEach { label ->
-                            FilterChip(selected = spot == label, onClick = { spot = label; zoom = 1f; pan = Offset.Zero }, label = { Text(label) })
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        selected.spots.forEachIndexed { index, label ->
+                            key(selected.name, index) {
+                                FilterChip(
+                                    selected = spotIndex == index,
+                                    onClick = {
+                                        spotIndex = index
+                                        zoom = 1f
+                                        panX = 0f
+                                        panY = 0f
+                                    },
+                                    label = { Text(label) }
+                                )
+                            }
                         }
                     }
                     Box(Modifier.weight(1f).fillMaxWidth().padding(10.dp)) {
-                        ZoomScene(subject!!, zoom, pan) { factor, delta -> zoom = (zoom * factor).coerceIn(1f, 128f); pan += delta }
+                        ZoomScene(
+                            subject = selected,
+                            zoom = zoom,
+                            pan = Offset(panX, panY),
+                            onTransform = { factor, centroid, delta, center ->
+                                val nextZoom = (zoom * factor).coerceIn(1f, 128f)
+                                val appliedFactor = nextZoom / zoom
+                                // Keep the content point under the fingers stationary while scaling.
+                                panX = centroid.x - center.x - (centroid.x - center.x - panX) * appliedFactor + delta.x
+                                panY = centroid.y - center.y - (centroid.y - center.y - panY) * appliedFactor + delta.y
+                                zoom = nextZoom
+                            }
+                        )
                         Column(Modifier.align(Alignment.TopEnd).padding(12.dp), horizontalAlignment = Alignment.End) {
                             Surface(color = Color(0xCC18332F), shape = RoundedCornerShape(12.dp)) {
                                 Text("Nagyítás: " + String.format(java.util.Locale("hu", "HU"), "%.1f", zoom) + "×", Modifier.padding(10.dp), color = Color.White, fontSize = 12.sp)
@@ -142,13 +217,17 @@ private fun VilagunkApp() {
 }
 
 @Composable
-private fun ZoomScene(subject: Subject, zoom: Float, pan: Offset, onTransform: (Float, Offset) -> Unit) {
-    Canvas(Modifier.fillMaxSize().background(
-        Brush.linearGradient(listOf(subject.tint.copy(alpha = .35f), Color(0xFF526E65))),
-        RoundedCornerShape(24.dp)
-    ).pointerInput(subject.name) {
-        detectTransformGestures { _, delta, factor, _ -> onTransform(factor, delta) }
-    }) {
+private fun ZoomScene(subject: Subject, zoom: Float, pan: Offset, onTransform: (Float, Offset, Offset, Offset) -> Unit) {
+    Canvas(
+        Modifier.fillMaxSize().background(
+            Brush.linearGradient(listOf(subject.tint.copy(alpha = .35f), Color(0xFF526E65))),
+            RoundedCornerShape(24.dp)
+        ).pointerInput(subject.name) {
+            detectTransformGestures { centroid, delta, factor, _ ->
+                onTransform(factor, centroid, delta, Offset(size.width / 2f, size.height / 2f))
+            }
+        }
+    ) {
         val c = Offset(size.width / 2f, size.height / 2f)
         withTransform({ translate(pan.x, pan.y); scale(zoom, zoom, c) }) {
             when (subject.name) {
@@ -167,7 +246,7 @@ private fun ZoomScene(subject: Subject, zoom: Float, pan: Offset, onTransform: (
                     drawCircle(Color(0xFF3B302B), 9f, c + Offset(28f,-120f))
                     drawOval(Color(0xFF49352B), Offset(c.x-24f,c.y-84f), Size(48f,32f))
                 }
-                "Ember" -> {
+                "Kislány" -> {
                     drawCircle(Color(0xFFE6B69D), 86f, c + Offset(0f,-115f))
                     drawRoundRect(Color(0xFF4D91A9), Offset(c.x-112f,c.y-12f), Size(224f,250f), androidx.compose.ui.geometry.CornerRadius(62f))
                     drawCircle(Color(0xFF513D35), 62f, c + Offset(0f,-166f), style=Stroke(18f))
