@@ -194,11 +194,11 @@ private fun atlasPath(subject: Subject, spot: String, stage: Int): String? {
 private fun rememberAtlasImage(path: String?): ImageBitmap? {
     val context = LocalContext.current
     val state by produceState<ImageBitmap?>(initialValue = null, path) {
-        if (path == null) {
-            value = null
-        } else {
-            // Keep the previous layer visible while the next atlas image is decoded.
-            // Crossfade can then blend directly from old to new without a white flash.
+        // Never retain the previous bitmap when the requested layer changes.
+        // A missing atlas file must fall back to the schematic renderer, not
+        // keep showing the last successful photo.
+        value = null
+        if (path != null) {
             val loaded = withContext(Dispatchers.IO) {
                 runCatching {
                     context.assets.open(path).use { stream ->
@@ -206,7 +206,7 @@ private fun rememberAtlasImage(path: String?): ImageBitmap? {
                     }
                 }.getOrNull()
             }
-            if (loaded != null) value = loaded
+            value = loaded
         }
     }
     return state
@@ -466,7 +466,7 @@ private fun ZoomScene(subject: Subject, stageIndex: Int, spot: String, zoom: Flo
         else -> null
     }
     val bitmap = rememberAtlasImage(imageName)
-    Crossfade(targetState = bitmap, animationSpec = tween(durationMillis = 260), label = "atlas-layer-transition") { layerBitmap ->
+    val layerBitmap = bitmap
     Box(
         Modifier.fillMaxSize().clipToBounds().background(Color.White).pointerInput(subject.name, resetToken) {
             detectTransformGestures { centroid, delta, factor, _ ->
@@ -710,7 +710,6 @@ private fun ZoomScene(subject: Subject, stageIndex: Int, spot: String, zoom: Flo
                 }
             }
         }
-    }
     }
 }
 }
