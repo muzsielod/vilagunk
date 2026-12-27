@@ -137,6 +137,15 @@ private val stages = listOf(
     Stage("Atomok", "kb. 0,1 nm", "Az atom nem úgy néz ki, mint egy apró golyó. Az ábra az atom kvantumos modelljét szemlélteti."),
     Stage("Kvarkok", "a proton belseje", "A kvarkok nem fényképezhetők le. A proton belsejét részecskefizikai modellek és kísérletek segítségével írjuk le.")
 )
+private val parameciumStages = listOf(
+    Stage("A teljes papucsállatka", "mikroszkopikus élőlény", "A papucsállatka egyetlen sejtből álló élőlény. Nincsenek szövetei vagy különálló sejtjei."),
+    Stage("A sejtfelszín és a csillók", "mikrométeres felszín", "A csillók a sejt felszínét borítják. Összehangolt mozgásukkal hajtják előre a papucsállatkát."),
+    Stage("A sejt belseje", "egyetlen sejt", "Most ugyanannak az egyetlen sejtnek a belsejét vizsgáljuk: itt találhatók a sejtmagok, az űröcskék és más sejtszervecskék."),
+    Stage("A sejt molekulái", "nanométeres világ", "A sejt alkotóelemei fehérjékből, lipidekből, nukleinsavakból és más molekulákból állnak."),
+    Stage("Atomok", "kb. 0,1 nm", "A sejt molekuláit atomok építik fel. Az ábra az atom kvantumos modelljét szemlélteti."),
+    Stage("Az atommag részecskéi", "protonok, neutronok és kvarkok", "Az atommag protonokból és neutronokból áll. Ezeket kvarkok építik fel.")
+)
+
 private val dogStages = listOf(
     Stage("A kölyökkutya", "teljes állat", "A teljes kutyát látod. Közelíts a bundájára, hogy megvizsgáld a szőrszálakat!"),
     Stage("A kutya szőre", "szőrszálak és szőrszálkötegek", "A szőr keratinból felépülő, elhalt, elszarusodott képlet. A szőrszálak a bőr szőrtüszőiből nőnek."),
@@ -222,10 +231,11 @@ private fun VilagunkApp() {
     var resetToken by rememberSaveable { mutableIntStateOf(0) }
     val selected = subjects.getOrNull(selectedIndex)
     val spot = selected?.spots?.getOrNull(spotIndex)?.label.orEmpty()
-    val maxStageIndex = if (selected?.atlasId == "dog") dogStages.lastIndex else stages.lastIndex
+    val maxStageIndex = when (selected?.atlasId) { "dog" -> dogStages.lastIndex; "paramecium" -> parameciumStages.lastIndex; else -> stages.lastIndex }
     val stageIndex = (ln(zoom.coerceAtLeast(1f)) / ln(2f)).toInt().coerceIn(0, maxStageIndex)
     val stage = when {
         selected?.atlasId == "dog" -> dogStages[stageIndex]
+        selected?.atlasId == "paramecium" -> parameciumStages[stageIndex]
         spot == "Ruha" && stageIndex == 1 -> Stage("A ruha szövete", "szálak és fonalak", "A felületi mintázatot a láncfonalak és vetülékfonalak szövedéke adja.")
         spot == "Ruha" && stageIndex == 2 -> Stage("Fonalak", "milliméteres világ", "A fonal sok vékony textilszálból sodródik vagy fonódik össze.")
         spot == "Ruha" && stageIndex == 3 -> Stage("Textilszálak", "mikrométeres világ", "A szálak alakja és felszíne az alapanyagtól függ.")
@@ -266,7 +276,7 @@ private fun VilagunkApp() {
         resetToken++
     }
     fun updateTransform(factor: Float, centroid: Offset, delta: Offset, center: Offset, sceneSize: Size) {
-        val maxZoom = if (selected?.atlasId == "dog") 2048f else 128f
+        val maxZoom = when (selected?.atlasId) { "dog" -> 2048f; "paramecium" -> 32f; else -> 128f }
         val nextZoom = (zoom * factor).coerceIn(1f, maxZoom)
         val applied = nextZoom / zoom
         val rawX = centroid.x - center.x - (centroid.x - center.x - panX) * applied + delta.x
@@ -419,6 +429,7 @@ private fun DescriptionPanel(stage: Stage, part: Hotspot, modifier: Modifier = M
 
 @Composable
 private fun ZoomScene(subject: Subject, stageIndex: Int, spot: String, zoom: Float, pan: Offset, resetToken: Int, onTransform: (Float, Offset, Offset, Offset, Size) -> Unit) {
+    val drawingStageIndex = if (subject.atlasId == "paramecium") listOf(0, 1, 4, 5, 6, 7)[stageIndex.coerceIn(0, 5)] else stageIndex
     val imageName = when (subject.atlasId) {
         "ladybug" -> "img/ladybug.jpg"
         // The legacy filenames contain the opposite illustrations.
@@ -474,7 +485,7 @@ private fun ZoomScene(subject: Subject, stageIndex: Int, spot: String, zoom: Flo
                     ),
                     dstSize = IntSize(image.width, image.height)
                 )
-            } else when (stageIndex) {
+            } else when (drawingStageIndex) {
                 1 -> {
                     if (spot == "Ruha") {
                         // Textile surface: alternating warp and weft threads, not skin or cells.
