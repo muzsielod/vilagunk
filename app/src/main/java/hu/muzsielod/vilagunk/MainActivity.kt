@@ -94,7 +94,7 @@ private fun VilagunkApp() {
     MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF276B61), background = Color(0xFFF5F2E9))) {
         Surface(Modifier.fillMaxSize(), color = Color(0xFFF5F2E9)) {
             if (selected == null) {
-                Box(Modifier.fillMaxSize()) {
+                Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                     HorizontalPager(
                         state = pagerState,
                         modifier = Modifier.fillMaxSize(),
@@ -143,7 +143,7 @@ private fun VilagunkApp() {
                     }
                 }
             } else {
-                Column(Modifier.fillMaxSize()) {
+                Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         TextButton(onClick = {
                             selectedIndex = -1
