@@ -412,28 +412,27 @@ private fun ZoomScene(subject: Subject, stageIndex: Int, spot: String, zoom: Flo
         }
     ) {
         val c = Offset(size.width / 2f, size.height / 2f)
-        val baseScale = minOf(size.width / 420f, size.height / 520f).coerceAtLeast(0.1f)
+        // Keep the original photo at its decoded pixel dimensions. The previous
+        // 420x520 intermediate frame downsampled detailed source illustrations
+        // before enlarging them to the phone viewport, which made them look soft.
+        val photoScale = if (stageIndex == 0 && bitmap != null) {
+            minOf(size.width / bitmap.width.toFloat(), size.height / bitmap.height.toFloat()).coerceAtLeast(0.0001f)
+        } else {
+            minOf(size.width / 420f, size.height / 520f).coerceAtLeast(0.1f)
+        }
         // Each scientific layer occupies the same visual frame. Zoom grows within a layer,
         // then the next explanatory illustration takes over at the next power-of-two step.
         val layerZoom = zoom / (1 shl stageIndex).toFloat()
-        withTransform({ translate(pan.x, pan.y); scale(layerZoom * baseScale, layerZoom * baseScale, c) }) {
+        withTransform({ translate(pan.x, pan.y); scale(layerZoom * photoScale, layerZoom * photoScale, c) }) {
             if (stageIndex == 0) {
                 if (bitmap != null) {
-                    val imageRatio = bitmap.width.toFloat() / bitmap.height.toFloat()
-                    val frameRatio = 420f / 520f
-                    val dstWidth: Int
-                    val dstHeight: Int
-                    if (imageRatio > frameRatio) {
-                        dstWidth = 420
-                        dstHeight = (420f / imageRatio).roundToInt()
-                    } else {
-                        dstHeight = 520
-                        dstWidth = (520f * imageRatio).roundToInt()
-                    }
                     drawImage(
                         image = bitmap,
-                        dstOffset = IntOffset((420 - dstWidth) / 2, (520 - dstHeight) / 2),
-                        dstSize = IntSize(dstWidth, dstHeight)
+                        dstOffset = IntOffset(
+                            (size.width / photoScale - bitmap.width).roundToInt() / 2,
+                            (size.height / photoScale - bitmap.height).roundToInt() / 2
+                        ),
+                        dstSize = IntSize(bitmap.width, bitmap.height)
                     )
                 }
             } else when (stageIndex) {
