@@ -43,7 +43,7 @@ import kotlinx.coroutines.withContext
 import kotlin.math.ln
 import kotlin.math.roundToInt
 
-private data class Hotspot(val label: String, val x: Float, val y: Float)
+private data class Hotspot(val label: String, val x: Float, val y: Float, val description: String = "")
 private data class Subject(
     val name: String,
     val emoji: String,
@@ -55,20 +55,71 @@ private data class Subject(
 private data class Stage(val title: String, val scale: String, val text: String)
 
 private val subjects = listOf(
-    Subject("Egysejtű élőlény", "🦠", Color(0xFF69A98A),
-        "Egyetlen sejtben is elfér egy teljes élőlény. Fedezd fel, mi található benne!",
-        listOf(Hotspot("Egész egysejtű", .50f, .50f), Hotspot("Sejthártya", .18f, .50f), Hotspot("Sejtplazma", .50f, .50f), Hotspot("Sejtmag", .62f, .45f)), "paramecium"),
-    Subject("Bogár", "🐞", Color(0xFFE45B52),
-        "Fedezd fel a bogár pöttyeit, páncélját, szárnyait és apró lábait!",
-        listOf(Hotspot("Egész bogár", .59f, .47f), Hotspot("Szem", .59f, .54f), Hotspot("Páncél", .59f, .46f), Hotspot("Szárny", .62f, .46f), Hotspot("Láb", .55f, .57f)), "ladybug"),
-    Subject("Kutya", "🐶", Color(0xFFD49A58),
-        "Nézz közelről a kutya orrához, szőréhez, tappancsához és szeméhez!",
-        listOf(Hotspot("Egész kutya", .50f, .50f), Hotspot("Orr", .85f, .43f), Hotspot("Szőr", .43f, .53f), Hotspot("Szem", .80f, .34f), Hotspot("Tappancs", .79f, .83f)), "dog"),
-    Subject("Kislány", "👧", Color(0xFF62A9C9),
-        "Ismerd meg a bőr, a haj, a szem és az izmok apró építőelemeit!",
-        listOf(Hotspot("Egész test", .50f, .50f), Hotspot("Bőr", .50f, .48f), Hotspot("Haj", .50f, .18f), Hotspot("Szem", .50f, .25f), Hotspot("Izom", .50f, .60f), Hotspot("Ruha", .50f, .72f)), "girl")
+    Subject("Egysejtű élőlény", "🦠", Color(0xFF69A98A), "Egyetlen sejtben is elfér egy teljes élőlény. Fedezd fel a részeit!",
+        listOf(
+            Hotspot("Egész papucsállatka",.50f,.50f,"A papucsállatka egyetlen sejtből álló, csillókkal mozgó egysejtű élőlény."),
+            Hotspot("Csillók",.77f,.18f,"Az apró csillók összehangolt mozgása hajtja előre az állatot, és segít a táplálék felé terelésében."),
+            Hotspot("Sejthártya / Pellicula",.78f,.25f,"A pellicula a sejthártyával együtt rugalmas, mégis megtartott alakú külső burkot alkot."),
+            Hotspot("Lüktető űröcske",.73f,.34f,"Összegyűjti és kipumpálja a fölösleges vizet; fontos a vízháztartás szabályozásában."),
+            Hotspot("Nagy mag (makronukleusz)",.70f,.43f,"A makronukleusz a sejt mindennapi működését irányító örökítőanyag nagy részét tartalmazza."),
+            Hotspot("Kis mag (mikronukleusz)",.76f,.50f,"A mikronukleusz a genetikai információ átadásában és az ivaros folyamatokban fontos."),
+            Hotspot("Sejtszáj (cytostoma)",.77f,.57f,"A sejtszáj nyílásán keresztül jutnak be a táplálékrészecskék."),
+            Hotspot("Sejtgarat",.79f,.63f,"A sejtgarat a sejtszájtól befelé vezető csatorna, amely a táplálékot a sejt belsejébe vezeti."),
+            Hotspot("Emésztő űröcske",.76f,.71f,"Az emésztő űröcskében enzimek bontják le a felvett táplálékot."),
+            Hotspot("Sejtalap (cytoproct)",.75f,.79f,"A sejtalapon keresztül távozhatnak az emésztetlen maradványok."),
+            Hotspot("Endoplazma",.57f,.80f,"A sejt belső állománya, amelyben a sejtszervecskék helyezkednek el.")
+        ),"paramecium"),
+    Subject("Bogár", "🐞", Color(0xFFE45B52), "Fedezd fel a hétpettyes katicabogár testfelépítését!",
+        listOf(
+            Hotspot("Egész bogár",.52f,.50f,"A hétpettyes katicabogár (Coccinella septempunctata) teste fejre, torra és potrohra tagolódik; hossza általában 5–8 mm."),
+            Hotspot("Fej",.50f,.26f,"A fejen találhatók az érzékszervek és a szájszervek."),
+            Hotspot("Csáp",.42f,.20f,"A csápok tapintásra és szagok érzékelésére szolgálnak."),
+            Hotspot("Összetett szem",.43f,.34f,"Az összetett szem sok apró látóegységből, ommatídiumból épül fel."),
+            Hotspot("Előtor / tor",.50f,.38f,"A torhoz kapcsolódik a három pár ízelt láb; a szárnyak is a torhoz kötődnek."),
+            Hotspot("Pajzs / Scutellum",.51f,.43f,"A scutellum a tor hátoldalán, a szárnyfedők tövénél látható kis pajzs alakú lemez."),
+            Hotspot("Szárnyfedők",.50f,.61f,"A kemény, színes szárnyfedők védik az alattuk összehajtott hártyás repülőszárnyakat."),
+            Hotspot("Pöttyök",.61f,.62f,"A hétpettyes katicán rendszerint hét fekete folt látható a két szárnyfedőn."),
+            Hotspot("Lábak",.46f,.77f,"A katicának három pár ízelt lába van, amelyek járásra és kapaszkodásra szolgálnak."),
+            Hotspot("Lábíz / karom",.29f,.78f,"A lábfej végén található karmok segítik a kapaszkodást.")
+        ),"ladybug"),
+    Subject("Kutya", "🐶", Color(0xFFD49A58), "Fedezd fel a kölyökkutya testét, érzékszerveit és mancsát!",
+        listOf(
+            Hotspot("Egész kutya",.52f,.52f,"A házi kutya (Canis lupus familiaris) testfelépítése a futáshoz, érzékeléshez és sokféle mozgáshoz alkalmazkodott."),
+            Hotspot("Fej / arckoponya",.35f,.25f,"A koponya védi az agyat, és tartja az arc, az állkapocs és az érzékszervek szerkezetét."),
+            Hotspot("Orrtükör (Rhinarium)",.31f,.36f,"Az orrtükör szőrtelen, nedves felszínű terület az orr végén, fontos szereppel a szaglásban."),
+            Hotspot("Tapintószőrök",.28f,.42f,"A bajuszszálak és más tapintószőrök a közeli tárgyakról adnak információt."),
+            Hotspot("Fülkagyló",.51f,.25f,"A fülkagyló összegyűjti a hanghullámokat és a hallójárat felé vezeti őket."),
+            Hotspot("Nyak",.55f,.34f,"A nyak tartja a fejet; izmok, erek és idegek haladnak benne."),
+            Hotspot("Marmagasság / mar",.62f,.37f,"A mar a lapockák fölötti testtájék; a kutya magasságát hagyományosan itt mérik."),
+            Hotspot("Hát",.72f,.43f,"A hát a törzs felső része, amelyet a gerinc és az izmok támasztanak."),
+            Hotspot("Farok",.87f,.55f,"A farok a gerinc folytatása; a kommunikációban és egyensúlyozásban is szerepet játszik."),
+            Hotspot("Mellkas",.47f,.60f,"A mellkas csontos váza védi a szívet és a tüdőt."),
+            Hotspot("Has",.65f,.68f,"A hasüregben található többek között az emésztőrendszer számos szerve."),
+            Hotspot("Elülső végtag",.46f,.78f,"Az elülső végtagok a test súlyának jelentős részét viselik."),
+            Hotspot("Hátsó végtag",.79f,.77f,"A hátsó végtagok izmai adják a futás és ugrás hajtóerejének nagy részét."),
+            Hotspot("Mancs / talppárnák",.84f,.84f,"A talppárnák tompítják a lépések ütődését, a karmok segítik a kapaszkodást."),
+            Hotspot("Fogazat (tejfogak)",.20f,.61f,"A kölyökkutyának először tejfogai nőnek, amelyeket később maradó fogak váltanak fel.")
+        ),"dog"),
+    Subject("Kislány", "👧", Color(0xFF62A9C9), "Fedezd fel az emberi test főbb részeit és érzékszerveit!",
+        listOf(
+            Hotspot("Egész test",.50f,.50f,"Az emberi test szervrendszerek együttműködésével működik. A képen egy gyermek testtájékai láthatók."),
+            Hotspot("Fej / haj",.56f,.18f,"A fejben található az agy és több fontos érzékszerv; a haj a fejbőr szőrtüszőiből nő."),
+            Hotspot("Arc / érzékszervek",.48f,.26f,"A szem, a fül, az orr és a nyelv különböző érzékszervi információkat gyűjt."),
+            Hotspot("Nyak",.52f,.34f,"A nyak tartja a fejet, és összeköti azt a törzzsel."),
+            Hotspot("Mellkas",.52f,.43f,"A mellkasban található a szív és a tüdő; a bordák védik ezeket a szerveket."),
+            Hotspot("Váll",.68f,.40f,"A vállízület nagy mozgástartományt biztosít a karnak."),
+            Hotspot("Kézfej / ujjak",.42f,.53f,"A kéz csontjai, izmai és inai teszik lehetővé a fogást és a finom mozgásokat."),
+            Hotspot("Felkar",.63f,.49f,"A felkar egyetlen hosszú csontja a felkarcsont."),
+            Hotspot("Alkar",.65f,.56f,"Az alkarban két csont, az orsócsont és a singcsont található."),
+            Hotspot("Törzs / has",.55f,.58f,"A törzs tartalmazza a mellkasi, hasi és kismedencei testüregeket."),
+            Hotspot("Comb",.55f,.69f,"A comb fő csontja a combcsont, a test leghosszabb csontja."),
+            Hotspot("Térd",.57f,.76f,"A térdízület összeköti a combot és a lábszárat; a térdkalács védi az ízületet."),
+            Hotspot("Lábszár",.58f,.83f,"A lábszár két csontja a sípcsont és a szárkapocscsont."),
+            Hotspot("Boka",.58f,.90f,"A bokaízület teszi lehetővé a láb fel-le mozgatását."),
+            Hotspot("Lábfej",.58f,.94f,"A lábfej csontjai és izmai támasztják a testet és segítik a járást."),
+            Hotspot("Ujjlenyomat",.12f,.62f,"Az ujjbegyek bőrlécei egyénenként változatos mintázatot alkotnak.")
+        ),"girl")
 )
-
 private val stages = listOf(
     Stage("A teljes élőlény", "méter – centiméter", "Innen indul a felfedezés. Válassz ki egy érdekes részt, és közelíts rá két ujjal!"),
     Stage("A felszín", "centiméter – milliméter", "A felszíni részletek makrofotókon és közeli felvételeken vizsgálhatók."),
