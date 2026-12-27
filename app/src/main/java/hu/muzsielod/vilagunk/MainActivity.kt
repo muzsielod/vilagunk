@@ -451,6 +451,17 @@ private fun ZoomScene(subject: Subject, stageIndex: Int, spot: String, zoom: Flo
                     }
                 }
                 4 -> {
+                    if (spot == "Ruha") {
+                        // Polymer chains in a textile fibre; not a biological cell.
+                        for (row in -3..3) {
+                            val y=c.y+row*58f
+                            for (i in 0..7) {
+                                val x=c.x-175f+i*50f
+                                drawLine(Color(0xFF6D8FB8),Offset(x,y),Offset(x+25f,y+if(i%2==0) 16f else -16f),5f)
+                                drawCircle(Color(0xFF4F9B83),12f,Offset(x,y))
+                            }
+                        }
+                    } else {
                     // Cell interior: nucleus, mitochondria, endoplasmic reticulum and ribosomes.
                     drawCircle(Color(0xFFB9E6D0), 196f, c)
                     drawCircle(Color(0xFF4D9C83), 196f, c, style=Stroke(8f))
@@ -468,6 +479,7 @@ private fun ZoomScene(subject: Subject, stageIndex: Int, spot: String, zoom: Flo
                         val x = c.x - 150f + (i%9)*36f
                         val y = c.y - 150f + (i/9)*78f
                         drawCircle(Color(0xFF416E64), 3f, Offset(x,y))
+                    }
                     }
                 }
                 5 -> {
