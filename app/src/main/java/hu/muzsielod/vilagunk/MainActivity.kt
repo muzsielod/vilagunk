@@ -95,15 +95,19 @@ private fun atlasPath(subject: Subject, spot: String, stage: Int): String? {
         spot == "Sejtmag" || spot == "Sejtplazma" -> "cell"
         else -> "surface"
     }
-    val layer = when (stage) {
-        1 -> "macro"
-        2 -> "tissue"
-        3 -> "cell"
-        4 -> "organelles"
-        5 -> "molecule"
-        else -> return null
+    // Only show a layer when we have a source image that actually depicts this
+    // subject/region. Never recycle a generic cell or an unrelated organism image.
+    if (subject.atlasId == "ladybug" && region == "elytra") {
+        return when (stage) {
+            1 -> "atlas/ladybug/elytra_macro.jpg"
+            2 -> "atlas/ladybug/elytra_sem.jpg"
+            else -> null
+        }
     }
-    return "atlas/${subject.atlasId}/${region}_${layer}.jpg"
+    if (subject.atlasId == "girl" && region == "skin" && stage == 2) {
+        return "atlas/girl/skin_tissue.jpg"
+    }
+    return null
 }
 
 @Composable
