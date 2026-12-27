@@ -346,6 +346,20 @@ private fun ZoomScene(subject: Subject, stageIndex: Int, spot: String, zoom: Flo
                 }
             } else when (stageIndex) {
                 1 -> {
+                    if (spot == "Ruha") {
+                        // Textile surface: alternating warp and weft threads, not skin or cells.
+                        drawRect(Color(0xFFB7A58C), Offset(c.x-210f,c.y-260f), Size(420f,520f))
+                        for (i in -10..10) {
+                            val x=c.x+i*20f
+                            drawLine(Color(0xFFE7D8BE),Offset(x-6f,c.y-260f),Offset(x-6f,c.y+260f),12f)
+                            drawLine(Color(0xFF8C7761),Offset(x+5f,c.y-260f),Offset(x+5f,c.y+260f),3f)
+                        }
+                        for (j in -13..13) {
+                            val y=c.y+j*20f
+                            drawLine(Color(0xFFF0E2C8),Offset(c.x-210f,y-5f),Offset(c.x+210f,y-5f),11f)
+                            drawLine(Color(0xFF907B64),Offset(c.x-210f,y+6f),Offset(c.x+210f,y+6f),2f)
+                        }
+                    } else {
                     // A close-up of biological surfaces: pores, scales and fine fibres.
                     val surface = when (subject.name) {
                         "Bogár" -> Color(0xFFB9473D)
@@ -368,8 +382,20 @@ private fun ZoomScene(subject: Subject, stageIndex: Int, spot: String, zoom: Flo
                     if (subject.name == "Bogár") {
                         drawLine(Color(0xFF5C2727), Offset(c.x-205f,c.y), Offset(c.x+205f,c.y), 5f)
                     }
+                    }
                 }
                 2 -> {
+                    if (spot == "Ruha") {
+                        // Close-up of yarn: a bundle of twisted textile fibres.
+                        drawCircle(Color(0xFFD8C5A5),185f,c)
+                        drawCircle(Color(0xFF8D7960),185f,c,style=Stroke(7f))
+                        for(i in 0..15) {
+                            val a=i*(Math.PI*2/16)
+                            val p=Offset(c.x+kotlin.math.cos(a).toFloat()*105f,c.y+kotlin.math.sin(a).toFloat()*105f)
+                            drawCircle(Color(0xFFF0E2C8),42f,p)
+                            drawCircle(Color(0xFF9E896E),42f,p,style=Stroke(3f))
+                        }
+                    } else {
                     // A tissue-like arrangement: many neighbouring cells working together.
                     for (row in -3..3) for (col in -3..3) {
                         val p = Offset(c.x + col*62f + if(row%2==0) 0f else 31f, c.y + row*62f)
@@ -377,22 +403,51 @@ private fun ZoomScene(subject: Subject, stageIndex: Int, spot: String, zoom: Flo
                         drawCircle(Color(0xFF4F9B83), 29f, p, style=Stroke(3f))
                         drawCircle(Color(0xFF587EAA), 8f, p + Offset(2f,1f))
                     }
+                    }
                 }
                 3 -> {
-                    // One enlarged eukaryotic cell; the single-celled organism uses this as
-                    // its whole body, while animal subjects are shown at cellular scale.
-                    drawCircle(Color(0xFFB9E6D0), 184f, c)
-                    drawCircle(Color(0xFF4D9C83), 184f, c, style=Stroke(9f))
-                    drawCircle(Color(0xFF6D8FC0), 58f, c + Offset(-28f,-8f))
-                    drawCircle(Color(0xFF354E7A), 23f, c + Offset(-28f,-8f))
-                    listOf(Offset(82f,-70f),Offset(92f,48f),Offset(-95f,75f),Offset(-92f,-92f)).forEach {
-                        drawOval(Color(0xFFE9A66F), Offset(c.x+it.x-22f,c.y+it.y-12f), Size(44f,24f))
-                        drawOval(Color(0xFFB66D45), Offset(c.x+it.x-22f,c.y+it.y-12f), Size(44f,24f), style=Stroke(3f))
-                    }
-                    for (i in 0..18) {
-                        val x = c.x - 125f + (i%5)*58f
-                        val y = c.y - 115f + (i/5)*65f
-                        drawCircle(Color(0xFF4F8E78), 3f, Offset(x,y))
+                    when {
+                        spot == "Ruha" -> {
+                            // Individual textile filaments; deliberately no biological cell imagery.
+                            for(i in -8..8) {
+                                val x=c.x+i*22f
+                                drawLine(Color(0xFFE9D9BB),Offset(x-18f,c.y-250f),Offset(x+18f,c.y+250f),13f)
+                                drawLine(Color(0xFF9E896E),Offset(x-12f,c.y-250f),Offset(x+24f,c.y+250f),2f)
+                            }
+                        }
+                        subject.name == "Egysejtű élőlény" -> {
+                            // Paramecium-like ciliated unicellular organism schematic.
+                            drawOval(Color(0xFFB9E6D0),Offset(c.x-190f,c.y-105f),Size(380f,210f))
+                            drawOval(Color(0xFF4D9C83),Offset(c.x-190f,c.y-105f),Size(380f,210f),style=Stroke(8f))
+                            for(i in 0..38) {
+                                val a=i*(Math.PI*2/39)
+                                val p=Offset(c.x+kotlin.math.cos(a).toFloat()*190f,c.y+kotlin.math.sin(a).toFloat()*105f)
+                                val q=p+Offset(kotlin.math.cos(a).toFloat()*22f,kotlin.math.sin(a).toFloat()*22f)
+                                drawLine(Color(0xFF4D9C83),p,q,3f)
+                            }
+                            drawOval(Color(0xFF647FB4),Offset(c.x-65f,c.y-38f),Size(130f,76f))
+                            drawCircle(Color(0xFF4A669B),18f,c+Offset(80f,20f))
+                            drawCircle(Color(0xFF78B7A1),22f,c+Offset(-112f,42f),style=Stroke(5f))
+                        }
+                        subject.name == "Bogár" -> {
+                            // Insect epidermal cell under the cuticle.
+                            drawRoundRect(Color(0xFFE9C78E),Offset(c.x-150f,c.y-115f),Size(300f,230f),androidx.compose.ui.geometry.CornerRadius(34f))
+                            drawLine(Color(0xFF9C7047),Offset(c.x-170f,c.y-125f),Offset(c.x+170f,c.y-125f),12f)
+                            drawOval(Color(0xFF6D8FC0),Offset(c.x-48f,c.y-35f),Size(96f,70f))
+                            for(i in 0..8) drawCircle(Color(0xFFB88754),5f,Offset(c.x-110f+i*27f,c.y+75f))
+                        }
+                        spot == "Izom" -> {
+                            // Skeletal muscle fibre: elongated, striated and multinucleated.
+                            drawRoundRect(Color(0xFFE7A0A0),Offset(c.x-190f,c.y-100f),Size(380f,200f),androidx.compose.ui.geometry.CornerRadius(90f))
+                            for(i in -8..8) drawLine(Color(0xFFB85F70),Offset(c.x+i*22f,c.y-88f),Offset(c.x+i*22f,c.y+88f),5f)
+                            listOf(-135f,-65f,65f,135f).forEach { x -> drawOval(Color(0xFF596F9D),Offset(c.x+x-13f,c.y-12f),Size(26f,24f)) }
+                        }
+                        else -> {
+                            // Flattened epithelial keratinocyte with a central nucleus.
+                            drawOval(Color(0xFFF0C8A8),Offset(c.x-190f,c.y-105f),Size(380f,210f))
+                            drawOval(Color(0xFFB77E65),Offset(c.x-190f,c.y-105f),Size(380f,210f),style=Stroke(8f))
+                            drawOval(Color(0xFF718DB9),Offset(c.x-48f,c.y-42f),Size(96f,84f))
+                        }
                     }
                 }
                 4 -> {
