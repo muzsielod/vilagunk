@@ -396,8 +396,9 @@ private fun DescriptionPanel(stage: Stage, part: Hotspot, modifier: Modifier = M
 private fun ZoomScene(subject: Subject, stageIndex: Int, spot: String, zoom: Float, pan: Offset, resetToken: Int, onTransform: (Float, Offset, Offset, Offset, Size) -> Unit) {
     val imageName = when (subject.atlasId) {
         "ladybug" -> "img/ladybug.jpg"
-        "girl" -> "img/girl.jpg"
+        "girl" -> "img/paramecium.jpg"
         "dog" -> "img/dog.jpg"
+        "paramecium" -> "img/girl.jpg"
         else -> "img/paramecium.jpg"
     }
     val bitmap = rememberAtlasImage(imageName)
