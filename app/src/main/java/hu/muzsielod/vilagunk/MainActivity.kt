@@ -135,6 +135,21 @@ private val stages = listOf(
     Stage("Atomok", "kb. 0,1 nm", "Az atom nem úgy néz ki, mint egy apró golyó. Az ábra az atom kvantumos modelljét szemlélteti."),
     Stage("Kvarkok", "a proton belseje", "A kvarkok nem fényképezhetők le. A proton belsejét részecskefizikai modellek és kísérletek segítségével írjuk le.")
 )
+private val dogStages = listOf(
+    Stage("A kölyökkutya", "teljes állat", "A teljes kutyát látod. Közelíts a bundájára, hogy megvizsgáld a szőrszálakat!"),
+    Stage("A kutya szőre", "szőrszálak és szőrszálkötegek", "A szőr keratinból felépülő, elhalt, elszarusodott képlet. A szőrszálak a bőr szőrtüszőiből nőnek."),
+    Stage("A bőrfelszín és a szőrtüszők", "a bőr felszíne", "A szőrszálak a bőr apró nyílásaiból lépnek ki. A szőrtüsző a bőrben helyezkedik el; a szőrszál nem maga a bőr."),
+    Stage("A bőrszövet", "sok egymáshoz kapcsolódó sejt", "A bőr több rétegből és különböző szövetekből áll. A képen a szőrtüszők körüli hámszövet és a szomszédos sejtek láthatók."),
+    Stage("Egyetlen hámsejt", "egy keratinocita", "Most már egyetlen bőrsejtet, egy keratinocitát látunk. A hámsejtek többek között keratint termelnek, és védőréteget alkotnak."),
+    Stage("A hámsejt részei", "sejtalkotók", "A sejtmembrán határolja a sejtet; belül a sejtmag, a sejtplazma és a sejtszervecskék találhatók."),
+    Stage("A sejtmag és a sejtszervecskék", "mikrométeres részletek", "A mitokondriumok energiát szolgáltatnak, a riboszómák fehérjéket készítenek, a sejtmag pedig a DNS nagy részét tárolja."),
+    Stage("A sejtmag belső szerkezete", "kromatin és DNS", "A DNS fehérjékkel együtt kromatint alkot. A kromatin a sejtmagban található, és a genetikai információt hordozza."),
+    Stage("A DNS kibontott szerkezete", "kettős spirál", "A DNS hosszú molekula, amely két egymás köré csavarodó szálból áll. A képen a kromatin és a DNS közötti kapcsolat is látható."),
+    Stage("A DNS kettős spirálja", "molekuláris lépték", "A DNS két szálát egymással párosodó bázisok kapcsolják össze. A sorrendjük tárolja az örökítő információt."),
+    Stage("A DNS bázisainak molekulái", "atomokból felépülő molekulák", "A bázisok atomokból felépülő molekulák. A modell az atomok kapcsolódását szemlélteti."),
+    Stage("Atommodell", "atommag és elektronfelhő", "Az atom központi atommagból és az azt körülvevő elektronfelhőből áll. Az ábra szemléltető modell, nem méretarányos fénykép."),
+    Stage("Az atommag részecskéi", "protonok, neutronok és kvarkok", "Az atommag protonokból és neutronokból áll. Ezeket kvarkok építik fel; a kvarkokat a magerő tartja össze.")
+)
 
 private fun atlasPath(subject: Subject, spot: String, stage: Int): String? {
     if (stage == 0) return "atlas/${subject.atlasId}/full.jpg"
@@ -200,8 +215,10 @@ private fun VilagunkApp() {
     var resetToken by rememberSaveable { mutableIntStateOf(0) }
     val selected = subjects.getOrNull(selectedIndex)
     val spot = selected?.spots?.getOrNull(spotIndex)?.label.orEmpty()
-    val stageIndex = (ln(zoom.coerceAtLeast(1f)) / ln(2f)).toInt().coerceIn(stages.indices)
+    val maxStageIndex = if (selected?.atlasId == "dog") dogStages.lastIndex else stages.lastIndex
+    val stageIndex = (ln(zoom.coerceAtLeast(1f)) / ln(2f)).toInt().coerceIn(0, maxStageIndex)
     val stage = when {
+        selected?.atlasId == "dog" -> dogStages[stageIndex]
         spot == "Ruha" && stageIndex == 1 -> Stage("A ruha szövete", "szálak és fonalak", "A felületi mintázatot a láncfonalak és vetülékfonalak szövedéke adja.")
         spot == "Ruha" && stageIndex == 2 -> Stage("Fonalak", "milliméteres világ", "A fonal sok vékony textilszálból sodródik vagy fonódik össze.")
         spot == "Ruha" && stageIndex == 3 -> Stage("Textilszálak", "mikrométeres világ", "A szálak alakja és felszíne az alapanyagtól függ.")
@@ -242,7 +259,8 @@ private fun VilagunkApp() {
         resetToken++
     }
     fun updateTransform(factor: Float, centroid: Offset, delta: Offset, center: Offset, sceneSize: Size) {
-        val nextZoom = (zoom * factor).coerceIn(1f, 128f)
+        val maxZoom = if (selected?.atlasId == "dog") 4096f else 128f
+        val nextZoom = (zoom * factor).coerceIn(1f, maxZoom)
         val applied = nextZoom / zoom
         val rawX = centroid.x - center.x - (centroid.x - center.x - panX) * applied + delta.x
         val rawY = centroid.y - center.y - (centroid.y - center.y - panY) * applied + delta.y
@@ -396,9 +414,23 @@ private fun DescriptionPanel(stage: Stage, part: Hotspot, modifier: Modifier = M
 private fun ZoomScene(subject: Subject, stageIndex: Int, spot: String, zoom: Float, pan: Offset, resetToken: Int, onTransform: (Float, Offset, Offset, Offset, Size) -> Unit) {
     val imageName = when (subject.atlasId) {
         "ladybug" -> "img/ladybug.jpg"
-        "girl" -> "img/paramecium.jpg"
-        "dog" -> "img/dog.jpg"
-        "paramecium" -> "img/girl.jpg"
+        "girl" -> "img/girl.jpg"
+        "paramecium" -> "img/paramecium.jpg"
+        "dog" -> when (stageIndex) {
+            0 -> "img/1798375741289.jpg"
+            1 -> "img/1798375783621.jpg"
+            2 -> "img/1798375911811.jpg"
+            3 -> "img/1798376178335.jpg"
+            4 -> "img/1798376227524.jpg"
+            5 -> "img/1798376248499.jpg"
+            6 -> "img/1798376300705.jpg"
+            7 -> "img/1798376353817.jpg"
+            8 -> "img/1798376466954.jpg"
+            9 -> "img/1798376495098.jpg"
+            10 -> "img/1798376560989.jpg"
+            11 -> "img/1798376588525.jpg"
+            else -> "img/1798376747915.jpg"
+        }
         else -> "img/paramecium.jpg"
     }
     val bitmap = rememberAtlasImage(imageName)
@@ -436,6 +468,16 @@ private fun ZoomScene(subject: Subject, stageIndex: Int, spot: String, zoom: Flo
                         dstSize = IntSize(bitmap.width, bitmap.height)
                     )
                 }
+            } else if (subject.atlasId == "dog" && bitmap != null) {
+                // Use the complete ordered dog atlas, preserving each image's aspect ratio.
+                val fit = minOf(420f / bitmap.width.toFloat(), 520f / bitmap.height.toFloat())
+                val dstWidth = (bitmap.width * fit).roundToInt()
+                val dstHeight = (bitmap.height * fit).roundToInt()
+                drawImage(
+                    image = bitmap,
+                    dstOffset = IntOffset((c.x - dstWidth / 2f).roundToInt(), (c.y - dstHeight / 2f).roundToInt()),
+                    dstSize = IntSize(dstWidth, dstHeight)
+                )
             } else when (stageIndex) {
                 1 -> {
                     if (spot == "Ruha") {
