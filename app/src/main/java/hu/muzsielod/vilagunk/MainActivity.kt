@@ -229,10 +229,11 @@ private fun VilagunkApp() {
     var showCredits by rememberSaveable { mutableStateOf(false) }
     var spotIndex by rememberSaveable { mutableIntStateOf(0) }
     var resetToken by rememberSaveable { mutableIntStateOf(0) }
+    var activeStageIndex by rememberSaveable { mutableIntStateOf(0) }
     val selected = subjects.getOrNull(selectedIndex)
     val spot = selected?.spots?.getOrNull(spotIndex)?.label.orEmpty()
     val maxStageIndex = when (selected?.atlasId) { "dog" -> dogStages.lastIndex; "paramecium" -> parameciumStages.lastIndex; else -> stages.lastIndex }
-    val stageIndex = (ln(zoom.coerceAtLeast(1f)) / ln(2f)).toInt().coerceIn(0, maxStageIndex)
+    val stageIndex = activeStageIndex.coerceIn(0, maxStageIndex)
     val stage = when {
         selected?.atlasId == "dog" -> dogStages[stageIndex]
         selected?.atlasId == "paramecium" -> parameciumStages[stageIndex]
@@ -258,6 +259,7 @@ private fun VilagunkApp() {
         panX = 0f
         panY = 0f
         spotIndex = 0
+        activeStageIndex = 0
         info = true
         resetToken++
     }
@@ -271,6 +273,8 @@ private fun VilagunkApp() {
             selected.atlasId == "girl" && selectedLabel == "Bőr" -> 4f
             else -> 1.5f
         }
+        activeStageIndex = (ln(zoom.coerceAtLeast(1f)) / ln(2f)).toInt()
+            .coerceIn(0, if (selected.atlasId == "dog") dogStages.lastIndex else if (selected.atlasId == "paramecium") parameciumStages.lastIndex else stages.lastIndex)
         panX = 0f
         panY = 0f
         resetToken++
@@ -279,6 +283,18 @@ private fun VilagunkApp() {
         val maxZoom = when (selected?.atlasId) { "dog" -> 2048f; "paramecium" -> 32f; else -> 128f }
         val nextZoom = (zoom * factor).coerceIn(1f, maxZoom)
         val applied = nextZoom / zoom
+
+        // Add a small hysteresis band around each 2x layer boundary. Without it,
+        // tiny finger tremors around 2x/4x/etc. repeatedly swap the image and
+        // make the previous photo flash back during a pinch gesture.
+        while (activeStageIndex < maxStageIndex &&
+            nextZoom >= (1 shl (activeStageIndex + 1)).toFloat() * 1.02f) {
+            activeStageIndex++
+        }
+        while (activeStageIndex > 0 &&
+            nextZoom < (1 shl activeStageIndex).toFloat() * 0.98f) {
+            activeStageIndex--
+        }
 
         // Keep the exact point under the fingers stationary while scaling.
         // Pan is stored in screen pixels, so the centroid-relative translation
@@ -460,6 +476,10 @@ private fun ZoomScene(subject: Subject, stageIndex: Int, spot: String, zoom: Flo
                 "girl" -> "img/paramecium.jpg"
                 else -> "img/girl.jpg"
             }
+        } else if (subject.atlasId == "paramecium") {
+            // No deeper paramecium atlas photographs are installed yet.
+            // Always use its single-cell schematic progression after the cover.
+            null
         } else {
             atlasPath(subject, spot, stageIndex)
         }
