@@ -57,16 +57,16 @@ private data class Stage(val title: String, val scale: String, val text: String)
 private val subjects = listOf(
     Subject("Egysejtű élőlény", "🦠", Color(0xFF69A98A),
         "Egyetlen sejtben is elfér egy teljes élőlény. Fedezd fel, mi található benne!",
-        listOf(Hotspot("Egész egysejtű", .50f, .50f), Hotspot("Sejthártya", .24f, .48f), Hotspot("Sejtplazma", .55f, .56f), Hotspot("Sejtmag", .64f, .43f)), "paramecium"),
+        listOf(Hotspot("Egész egysejtű", .50f, .50f), Hotspot("Sejthártya", .18f, .50f), Hotspot("Sejtplazma", .50f, .50f), Hotspot("Sejtmag", .62f, .45f)), "paramecium"),
     Subject("Bogár", "🐞", Color(0xFFE45B52),
         "Fedezd fel a bogár pöttyeit, páncélját, szárnyait és apró lábait!",
-        listOf(Hotspot("Egész bogár", .50f, .50f), Hotspot("Szem", .48f, .22f), Hotspot("Páncél", .50f, .50f), Hotspot("Szárny", .64f, .56f), Hotspot("Láb", .50f, .82f)), "ladybug"),
+        listOf(Hotspot("Egész bogár", .59f, .47f), Hotspot("Szem", .59f, .54f), Hotspot("Páncél", .59f, .46f), Hotspot("Szárny", .62f, .46f), Hotspot("Láb", .55f, .57f)), "ladybug"),
     Subject("Kutya", "🐶", Color(0xFFD49A58),
         "Nézz közelről a kutya orrához, szőréhez, tappancsához és szeméhez!",
-        listOf(Hotspot("Egész kutya", .50f, .50f), Hotspot("Orr", .53f, .35f), Hotspot("Szőr", .42f, .55f), Hotspot("Szem", .47f, .29f), Hotspot("Tappancs", .50f, .84f)), "dog"),
+        listOf(Hotspot("Egész kutya", .50f, .50f), Hotspot("Orr", .85f, .43f), Hotspot("Szőr", .43f, .53f), Hotspot("Szem", .80f, .34f), Hotspot("Tappancs", .79f, .83f)), "dog"),
     Subject("Kislány", "👧", Color(0xFF62A9C9),
         "Ismerd meg a bőr, a haj, a szem és az izmok apró építőelemeit!",
-        listOf(Hotspot("Egész test", .50f, .50f), Hotspot("Bőr", .50f, .48f), Hotspot("Haj", .50f, .15f), Hotspot("Szem", .50f, .22f), Hotspot("Izom", .50f, .63f), Hotspot("Ruha", .50f, .72f)), "girl")
+        listOf(Hotspot("Egész test", .50f, .50f), Hotspot("Bőr", .50f, .48f), Hotspot("Haj", .50f, .18f), Hotspot("Szem", .50f, .25f), Hotspot("Izom", .50f, .60f), Hotspot("Ruha", .50f, .72f)), "girl")
 )
 
 private val stages = listOf(
