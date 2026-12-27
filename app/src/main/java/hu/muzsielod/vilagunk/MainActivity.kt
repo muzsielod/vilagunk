@@ -136,13 +136,269 @@ private val stages = listOf(
     Stage("Kvarkok", "a proton belseje", "A kvarkok nem fényképezhetők le. A proton belsejét részecskefizikai modellek és kísérletek segítségével írjuk le.")
 )
 
+private fun atlasPath(subject: Subject, spot: String, stage: Int): String? {
+    if (stage == 0) return "atlas/${subject.atlasId}/full.jpg"
+    val region = when {
+        spot == "Ruha" -> "fabric"
+        spot == "Egész bogár" || spot == "Páncél" || spot == "Szárny" -> "elytra"
+        spot == "Egész kutya" || spot == "Szőr" -> "hair"
+        spot == "Egész test" || spot == "Bőr" -> "skin"
+        spot == "Izom" -> "muscle"
+        spot == "Haj" -> "hair"
+        spot == "Szem" -> "eye"
+        spot == "Orr" -> "nose"
+        spot == "Tappancs" || spot == "Láb" -> "limb"
+        spot == "Sejtmag" || spot == "Sejtplazma" -> "cell"
+        else -> "surface"
+    }
+    // Only show a layer when we have a source image that actually depicts this
+    // subject/region. Never recycle a generic cell or an unrelated organism image.
+    if (subject.atlasId == "ladybug" && region == "elytra") {
+        return when (stage) {
+            1 -> "atlas/ladybug/elytra_macro.jpg"
+            2 -> "atlas/ladybug/elytra_sem.jpg"
+            else -> null
+        }
+    }
+    if (subject.atlasId == "girl" && region == "skin" && stage == 2) {
+        return "atlas/girl/skin_tissue.jpg"
+    }
+    return null
+}
+
+@Composable
+private fun rememberAtlasImage(path: String?): ImageBitmap? {
+    val context = LocalContext.current
+    val state by produceState<ImageBitmap?>(initialValue = null, path) {
+        value = if (path == null) null else withContext(Dispatchers.IO) {
+            runCatching {
+                context.assets.open(path).use { stream ->
+                    BitmapFactory.decodeStream(stream)?.asImageBitmap()
+                }
+            }.getOrNull()
+        }
+    }
+    return state
+}
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent { VilagunkApp() }
+    }
+}
+
+@Composable
+private fun VilagunkApp() {
+    var selectedIndex by rememberSaveable { mutableIntStateOf(-1) }
+    var zoom by rememberSaveable { mutableFloatStateOf(1f) }
+    var panX by rememberSaveable { mutableFloatStateOf(0f) }
+    var panY by rememberSaveable { mutableFloatStateOf(0f) }
+    var info by rememberSaveable { mutableStateOf(true) }
+    var showCredits by rememberSaveable { mutableStateOf(false) }
+    var spotIndex by rememberSaveable { mutableIntStateOf(0) }
+    var resetToken by rememberSaveable { mutableIntStateOf(0) }
+    val selected = subjects.getOrNull(selectedIndex)
+    val spot = selected?.spots?.getOrNull(spotIndex)?.label.orEmpty()
+    val stageIndex = (ln(zoom.coerceAtLeast(1f)) / ln(2f)).toInt().coerceIn(stages.indices)
+    val stage = when {
+        spot == "Ruha" && stageIndex == 1 -> Stage("A ruha szövete", "szálak és fonalak", "A felületi mintázatot a láncfonalak és vetülékfonalak szövedéke adja.")
+        spot == "Ruha" && stageIndex == 2 -> Stage("Fonalak", "milliméteres világ", "A fonal sok vékony textilszálból sodródik vagy fonódik össze.")
+        spot == "Ruha" && stageIndex == 3 -> Stage("Textilszálak", "mikrométeres világ", "A szálak alakja és felszíne az alapanyagtól függ.")
+        spot == "Ruha" && stageIndex == 4 -> Stage("Polimerláncok", "nanométeres világ", "A textilszálak hosszú molekulaláncokból épülnek fel.")
+        selected?.atlasId == "ladybug" && spot in listOf("Egész bogár", "Páncél", "Szárny") && stageIndex == 1 ->
+            Stage("Katicabogár – makrofotó", "közeli fénykép", "Egy másik katicabogár külön makrofotója. A képváltás új felvételre vált, nem ugyanazon állat digitális nagyítása.")
+        selected?.atlasId == "ladybug" && spot in listOf("Egész bogár", "Páncél", "Szárny") && stageIndex == 2 ->
+            Stage("Bogár fedőszárnya", "elektronmikroszkóp · 400×", "Elektronmikroszkópos felvétel egy bogár fedőszárnyáról (elytron). Külön mikroszkópos minta, nem a kezdőfotón látható katicáról készült nagyítás.")
+        selected?.atlasId == "girl" && spot == "Bőr" && stageIndex == 2 ->
+            Stage("Emberi bőr szövettana", "fénymikroszkópos metszet", "Valódi emberi bőrmetszet, szőrtüszőkkel és bőrrétegekkel. Oktatási minta, nem a kezdőfotón szereplő személyből származik.")
+        else -> stages[stageIndex]
+    }
+    val pagerState = rememberPagerState(pageCount = { subjects.size })
+    val isLandscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    LaunchedEffect(isLandscape) { panX = 0f; panY = 0f }
+
+    fun resetExploration() {
+        zoom = 1f
+        panX = 0f
+        panY = 0f
+        spotIndex = 0
+        info = true
+        resetToken++
+    }
+    fun selectSpot(index: Int) {
+        if (selected == null || index !in selected.spots.indices) return
+        spotIndex = index
+        val selectedLabel = selected.spots[index].label
+        zoom = when {
+            index == 0 -> 1f
+            selected.atlasId == "ladybug" && selectedLabel in listOf("Egész bogár", "Páncél", "Szárny") -> 2f
+            selected.atlasId == "girl" && selectedLabel == "Bőr" -> 4f
+            else -> 1.5f
+        }
+        panX = 0f
+        panY = 0f
+        resetToken++
+    }
+    fun updateTransform(factor: Float, centroid: Offset, delta: Offset, center: Offset, sceneSize: Size) {
+        val nextZoom = (zoom * factor).coerceIn(1f, 128f)
+        val applied = nextZoom / zoom
+        val rawX = centroid.x - center.x - (centroid.x - center.x - panX) * applied + delta.x
+        val rawY = centroid.y - center.y - (centroid.y - center.y - panY) * applied + delta.y
+        val maxX = (sceneSize.width * (nextZoom - 1f) / 2f).coerceAtLeast(0f)
+        val maxY = (sceneSize.height * (nextZoom - 1f) / 2f).coerceAtLeast(0f)
+        panX = rawX.coerceIn(-maxX, maxX)
+        panY = rawY.coerceIn(-maxY, maxY)
+        zoom = nextZoom
+    }
+
+    BackHandler(enabled = selected != null) {
+        selectedIndex = -1
+        resetExploration()
+    }
+
+    MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF276B61), background = Color(0xFFF5F2E9))) {
+        Surface(Modifier.fillMaxSize(), color = Color(0xFFF5F2E9)) {
+            if (selected == null) {
+                Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+                    HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize(), key = { subjects[it].name }) { page ->
+                        val item = subjects[page]
+                        Column(
+                            Modifier.fillMaxSize().background(item.tint.copy(alpha = .10f)).clickable {
+                                selectedIndex = page
+                                resetExploration()
+                            }.padding(horizontal = 28.dp, vertical = 24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Text(item.emoji, fontSize = 92.sp)
+                            Spacer(Modifier.height(18.dp))
+                            Text(item.name, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF23443D))
+                            Spacer(Modifier.height(10.dp))
+                            Text(item.intro, fontSize = 17.sp, lineHeight = 25.sp, color = Color(0xFF52645E))
+                            Spacer(Modifier.height(28.dp))
+                            FilledTonalButton(onClick = {
+                                selectedIndex = page
+                                resetExploration()
+                            }, modifier = Modifier.fillMaxWidth().height(54.dp)) {
+                                Text("Felfedezem", fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Spacer(Modifier.height(14.dp))
+                            Text("Húzd oldalra a következő élőlényhez  •  ${page + 1}/${subjects.size}", color = Color(0xFF60716B), fontSize = 12.sp)
+                        }
+                    }
+                    Text("Világunk", Modifier.align(Alignment.TopCenter).padding(top = 18.dp), fontSize = 23.sp, fontWeight = FontWeight.Bold, color = Color(0xFF23443D))
+                }
+            } else {
+                Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = if (isLandscape) 0.dp else 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = { selectedIndex = -1; resetExploration() }) { Text("‹ Vissza") }
+                        Column(Modifier.weight(1f)) {
+                            Text(selected.name, fontSize = if (isLandscape) 17.sp else 20.sp, fontWeight = FontWeight.Bold)
+                            Text(spot, fontSize = 12.sp, color = Color.Gray)
+                        }
+                        TextButton(onClick = { showCredits = true }) { Text("Képek", fontSize = 13.sp) }
+                        TextButton(onClick = { resetExploration() }) { Text("Újrakezdés", fontSize = 13.sp) }
+                    }
+                    Column(Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 4.dp)) {
+                        Text("Felfedezhető részek", Modifier.padding(start = 14.dp, bottom = 2.dp), color = Color(0xFF68766F), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            selected.spots.forEachIndexed { index, item ->
+                                FilterChip(selected = spotIndex == index, onClick = { selectSpot(index) }, label = { Text(item.label) })
+                            }
+                        }
+                    }
+                    if (isLandscape) {
+                        Row(Modifier.weight(1f).fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Box(Modifier.weight(1f).fillMaxHeight()) {
+                                ZoomScene(selected, stageIndex, spot, zoom, Offset(panX, panY), resetToken,
+                                    onTransform = { f, c, d, center, size -> updateTransform(f, c, d, center, size) },
+                                    )
+                                ZoomReadout(zoom, stage.scale, Modifier.align(Alignment.TopEnd))
+                                FilledTonalButton(onClick = { info = !info }, Modifier.align(Alignment.BottomEnd).padding(8.dp)) { Text(if (info) "Leírás elrejtése" else "Mit látok?") }
+                            }
+                            if (info) DescriptionPanel(stage, selected.spots[spotIndex], Modifier.width(230.dp).fillMaxHeight())
+                        }
+                    } else {
+                        Box(Modifier.weight(1f).fillMaxWidth().padding(10.dp)) {
+                            ZoomScene(selected, stageIndex, spot, zoom, Offset(panX, panY), resetToken,
+                                onTransform = { f, c, d, center, size -> updateTransform(f, c, d, center, size) },
+                                )
+                            ZoomReadout(zoom, stage.scale, Modifier.align(Alignment.TopEnd))
+                            FilledTonalButton(onClick = { info = !info }, Modifier.align(Alignment.BottomEnd).padding(12.dp)) { Text(if (info) "Leírás elrejtése" else "Mit látok?") }
+                        }
+                        if (info) DescriptionPanel(stage, selected.spots[spotIndex], Modifier.fillMaxWidth())
+                    }
+                }
+            }
+            if (showCredits) {
+                AlertDialog(
+                    onDismissRequest = { showCredits = false },
+                    title = { Text("A képek forrásai") },
+                    text = {
+                        Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                            Text(
+                                "Katicabogár – teljes fotó: CECILIJA1122, CC0 1.0.\n\n" +
+                                "Katicabogár makrofotó: Mathieu Landretti, CC BY-SA 4.0.\n\n" +
+                                "Bogár fedőszárny SEM: Gabriel Ewig, CC BY 4.0. Külön minta, nem a kezdőfotón szereplő állat.\n\n" +
+                                "Kutya: Editor abcdef, CC0 1.0.\n\n" +
+                                "Kislány: Monica Gozalo, CC0 1.0 (eredeti Unsplash-közzététel 2017. június 5. előtt).\n\n" +
+                                "Emberi bőr szövettana: Pathologist without beard, CC BY 4.0. Általános szövettani minta.\n\n" +
+                                "Papucsállatka: MTadey, CC BY 4.0.\n\n" +
+                                "A forrásoldalak és licencfeltételek: ASSET_CREDITS.md a projektben.",
+                                fontSize = 13.sp, lineHeight = 19.sp
+                            )
+                        }
+                    },
+                    confirmButton = { TextButton(onClick = { showCredits = false }) { Text("Bezárás") } }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ZoomReadout(zoom: Float, scale: String, modifier: Modifier = Modifier) {
+    Column(modifier.padding(8.dp), horizontalAlignment = Alignment.End) {
+        Surface(color = Color(0xCC18332F), shape = RoundedCornerShape(12.dp)) {
+            Text("Nagyítás: " + String.format(java.util.Locale("hu", "HU"), "%.1f", zoom) + "×", Modifier.padding(9.dp), color = Color.White, fontSize = 11.sp)
+        }
+        Spacer(Modifier.height(4.dp))
+        Surface(color = Color(0xCC18332F), shape = RoundedCornerShape(12.dp)) {
+            Text(scale, Modifier.padding(8.dp), color = Color.White, fontSize = 10.sp)
+        }
+    }
+}
+
+@Composable
+private fun DescriptionPanel(stage: Stage, part: Hotspot, modifier: Modifier = Modifier) {
+    Surface(modifier, color = Color(0xFFFDFBF4), shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp), shadowElevation = 6.dp) {
+        Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.Center) {
+            Text(part.label, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF23443D))
+            Spacer(Modifier.height(6.dp))
+            Text(part.description.ifBlank { "Válassz ki egy testrészt a fenti listából, hogy megismerd." }, color = Color(0xFF52645E), fontSize = 13.sp, lineHeight = 18.sp)
+            Spacer(Modifier.height(12.dp))
+            Divider(color = Color(0xFFDCE4DD))
+            Spacer(Modifier.height(10.dp))
+            Text(stage.title, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(4.dp))
+            Text(stage.scale, color = Color(0xFF39766B), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(6.dp))
+            Text(stage.text, color = Color(0xFF52645E), fontSize = 12.sp, lineHeight = 17.sp)
+            Spacer(Modifier.height(8.dp))
+            Text("Két ujjal nagyíts • Húzd a képet", color = Color(0xFF718079), fontSize = 10.sp)
+        }
+    }
+}
+
 @Composable
 private fun ZoomScene(subject: Subject, stageIndex: Int, spot: String, zoom: Float, pan: Offset, resetToken: Int, onTransform: (Float, Offset, Offset, Offset, Size) -> Unit) {
     val imageName = when (subject.atlasId) {
-        "ladybug" -> "img/1798363777387.jpg"
-        "girl" -> "img/1798363818270.jpg"
-        "dog" -> "img/1798363851895.jpg"
-        else -> "img/1798363882990.jpg"
+        "ladybug" -> "img/ladybug.jpg"
+        "girl" -> "img/girl.jpg"
+        "dog" -> "img/dog.jpg"
+        else -> "img/paramecium.jpg"
     }
     val bitmap = rememberAtlasImage(imageName)
     Canvas(
@@ -176,8 +432,8 @@ private fun ZoomScene(subject: Subject, stageIndex: Int, spot: String, zoom: Flo
                     }
                     drawImage(
                         image = bitmap,
-                        dstOffset = androidx.compose.ui.unit.IntOffset((420 - dstWidth) / 2, (520 - dstHeight) / 2),
-                        dstSize = androidx.compose.ui.unit.IntSize(dstWidth, dstHeight)
+                        dstOffset = IntOffset((420 - dstWidth) / 2, (520 - dstHeight) / 2),
+                        dstSize = IntSize(dstWidth, dstHeight)
                     )
                 }
             } else when (stageIndex) {
@@ -382,4 +638,3 @@ private fun ZoomScene(subject: Subject, stageIndex: Int, spot: String, zoom: Flo
             }
         }
     }
-}
