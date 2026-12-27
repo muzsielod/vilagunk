@@ -126,6 +126,15 @@ private fun VilagunkApp() {
         zoom = nextZoom
     }
 
+    fun selectSpot(index: Int) {
+        if (selected == null || index !in selected.spots.indices) return
+        spotIndex = index
+        zoom = if (index == 0) 1f else 2f
+        panX = 0f
+        panY = 0f
+        resetToken++
+    }
+
     fun resetExploration() {
         zoom = 1f
         panX = 0f
@@ -213,13 +222,7 @@ private fun VilagunkApp() {
                             key(selected.name, index) {
                                 FilterChip(
                                     selected = spotIndex == index,
-                                    onClick = {
-                                        spotIndex = index
-                                        zoom = 1f
-                                        panX = 0f
-                                        panY = 0f
-                                        resetToken++
-                                    },
+                                    onClick = { selectSpot(index) },
                                     label = { Text(label) }
                                 )
                             }
@@ -235,7 +238,8 @@ private fun VilagunkApp() {
                                     zoom = zoom,
                                     pan = Offset(panX, panY),
                                     resetToken = resetToken,
-                                    onTransform = { factor, centroid, delta, center, sceneSize -> updateTransform(factor, centroid, delta, center, sceneSize) }
+                                    onTransform = { factor, centroid, delta, center, sceneSize -> updateTransform(factor, centroid, delta, center, sceneSize) },
+                                    onHotspotTap = { index -> selectSpot(index) }
                                 )
                                 Column(Modifier.align(Alignment.TopEnd).padding(8.dp), horizontalAlignment = Alignment.End) {
                                     Surface(color = Color(0xCC18332F), shape = RoundedCornerShape(12.dp)) {
@@ -278,7 +282,8 @@ private fun VilagunkApp() {
                                 zoom = zoom,
                                 pan = Offset(panX, panY),
                                 resetToken = resetToken,
-                                onTransform = { factor, centroid, delta, center, sceneSize -> updateTransform(factor, centroid, delta, center, sceneSize) }
+                                onTransform = { factor, centroid, delta, center, sceneSize -> updateTransform(factor, centroid, delta, center, sceneSize) },
+                                    onHotspotTap = { index -> selectSpot(index) }
                             )
                             Column(Modifier.align(Alignment.TopEnd).padding(12.dp), horizontalAlignment = Alignment.End) {
                                 Surface(color = Color(0xCC18332F), shape = RoundedCornerShape(12.dp)) {
@@ -313,7 +318,7 @@ private fun VilagunkApp() {
 }
 
 @Composable
-private fun ZoomScene(subject: Subject, stageIndex: Int, spot: String, zoom: Float, pan: Offset, resetToken: Int, onTransform: (Float, Offset, Offset, Offset, Size) -> Unit) {
+private fun ZoomScene(subject: Subject, stageIndex: Int, spot: String, zoom: Float, pan: Offset, resetToken: Int, onTransform: (Float, Offset, Offset, Offset, Size) -> Unit, onHotspotTap: (Int) -> Unit) {
     Canvas(
         Modifier.fillMaxSize().clipToBounds().background(
             Brush.linearGradient(listOf(subject.tint.copy(alpha = .35f), Color(0xFF526E65))),
@@ -321,6 +326,22 @@ private fun ZoomScene(subject: Subject, stageIndex: Int, spot: String, zoom: Flo
         ).pointerInput(subject.name, resetToken) {
             detectTransformGestures { centroid, delta, factor, _ ->
                 onTransform(factor, centroid, delta, Offset(size.width / 2f, size.height / 2f), Size(size.width.toFloat(), size.height.toFloat()))
+            }
+        }.pointerInput(subject.name, resetToken, stageIndex, zoom, pan) {
+            detectTapGestures { tap ->
+                if (stageIndex == 0) {
+                    val baseScale = maxOf(size.width / 420f, size.height / 520f).coerceAtLeast(0.1f)
+                    val scale = zoom * baseScale
+                    val center = Offset(size.width / 2f, size.height / 2f)
+                    val modelPoint = Offset(
+                        (tap.x - center.x - pan.x) / scale,
+                        (tap.y - center.y - pan.y) / scale
+                    )
+                    val hit = hotspotPositions(subject).mapIndexed { index, point ->
+                        index to kotlin.math.hypot(modelPoint.x - point.x, modelPoint.y - point.y)
+                    }.filter { it.first > 0 && it.second <= 52f }.minByOrNull { it.second }?.first
+                    if (hit != null) onHotspotTap(hit)
+                }
             }
         }
     ) {
@@ -558,6 +579,15 @@ private fun ZoomScene(subject: Subject, stageIndex: Int, spot: String, zoom: Flo
                     for (i in 0..11) {
                         val a = i * (Math.PI/6.0)
                         drawCircle(Color.White.copy(alpha=.65f), 5f, Offset(c.x+kotlin.math.cos(a).toFloat()*135f,c.y+kotlin.math.sin(a).toFloat()*135f))
+                    }
+                }
+            }
+            if (stageIndex == 0) {
+                hotspotPositions(subject).forEachIndexed { index, point ->
+                    if (index > 0) {
+                        val p = c + point
+                        drawCircle(Color.White.copy(alpha = .95f), 25f, p, style = Stroke(5f))
+                        drawCircle(Color(0xFF174E46), 5f, p)
                     }
                 }
             }
