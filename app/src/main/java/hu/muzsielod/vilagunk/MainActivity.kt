@@ -261,13 +261,13 @@ private fun VilagunkApp() {
                     Text("Válassz, mit szeretnél felfedezni!", fontSize = 14.sp, color = Color(0xFF64756E), modifier = Modifier.padding(top = 3.dp, bottom = 12.dp))
                     val homeOrder = listOf(1, 3, 2, 0)
                     Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        HomeSubjectCard(subjects[homeOrder[0]], "home/ladybug.jpg", Modifier.weight(1f).fillMaxHeight()) { selectedIndex = homeOrder[0]; resetExploration() }
-                        HomeSubjectCard(subjects[homeOrder[1]], "home/girl.jpg", Modifier.weight(1f).fillMaxHeight()) { selectedIndex = homeOrder[1]; resetExploration() }
+                        HomeSubjectCard(subjects[homeOrder[0]], "img/ladybug.jpg", Modifier.weight(1f).fillMaxHeight()) { selectedIndex = homeOrder[0]; resetExploration() }
+                        HomeSubjectCard(subjects[homeOrder[1]], "img/girl.jpg", Modifier.weight(1f).fillMaxHeight()) { selectedIndex = homeOrder[1]; resetExploration() }
                     }
                     Spacer(Modifier.height(10.dp))
                     Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        HomeSubjectCard(subjects[homeOrder[2]], "home/dog.jpg", Modifier.weight(1f).fillMaxHeight()) { selectedIndex = homeOrder[2]; resetExploration() }
-                        HomeSubjectCard(subjects[homeOrder[3]], "home/paramecium.jpg", Modifier.weight(1f).fillMaxHeight()) { selectedIndex = homeOrder[3]; resetExploration() }
+                        HomeSubjectCard(subjects[homeOrder[2]], "img/dog.jpg", Modifier.weight(1f).fillMaxHeight()) { selectedIndex = homeOrder[2]; resetExploration() }
+                        HomeSubjectCard(subjects[homeOrder[3]], "img/paramecium.jpg", Modifier.weight(1f).fillMaxHeight()) { selectedIndex = homeOrder[3]; resetExploration() }
                     }
                     Text("Érintsd meg a képet a felfedezéshez", Modifier.padding(top = 10.dp), fontSize = 11.sp, color = Color(0xFF718079))
                 }
