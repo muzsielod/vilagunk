@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -26,6 +27,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -38,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.ln
@@ -131,305 +136,249 @@ private val stages = listOf(
     Stage("Kvarkok", "a proton belseje", "A kvarkok nem fényképezhetők le. A proton belsejét részecskefizikai modellek és kísérletek segítségével írjuk le.")
 )
 
-private fun atlasPath(subject: Subject, spot: String, stage: Int): String? {
-    if (stage == 0) return "atlas/${subject.atlasId}/full.jpg"
-    val region = when {
-        spot == "Ruha" -> "fabric"
-        spot == "Egész bogár" || spot == "Páncél" || spot == "Szárny" -> "elytra"
-        spot == "Egész kutya" || spot == "Szőr" -> "hair"
-        spot == "Egész test" || spot == "Bőr" -> "skin"
-        spot == "Izom" -> "muscle"
-        spot == "Haj" -> "hair"
-        spot == "Szem" -> "eye"
-        spot == "Orr" -> "nose"
-        spot == "Tappancs" || spot == "Láb" -> "limb"
-        spot == "Sejtmag" || spot == "Sejtplazma" -> "cell"
-        else -> "surface"
-    }
-    // Only show a layer when we have a source image that actually depicts this
-    // subject/region. Never recycle a generic cell or an unrelated organism image.
-    if (subject.atlasId == "ladybug" && region == "elytra") {
-        return when (stage) {
-            1 -> "atlas/ladybug/elytra_macro.jpg"
-            2 -> "atlas/ladybug/elytra_sem.jpg"
-            else -> null
-        }
-    }
-    if (subject.atlasId == "girl" && region == "skin" && stage == 2) {
-        return "atlas/girl/skin_tissue.jpg"
-    }
-    return null
-}
-
 @Composable
-private fun rememberAtlasImage(path: String?): ImageBitmap? {
-    val context = LocalContext.current
-    val state by produceState<ImageBitmap?>(initialValue = null, path) {
-        value = if (path == null) null else withContext(Dispatchers.IO) {
-            runCatching {
-                context.assets.open(path).use { stream ->
-                    BitmapFactory.decodeStream(stream)?.asImageBitmap()
-                }
-            }.getOrNull()
+private fun ZoomScene(subject: Subject, stageIndex: Int, spot: String, zoom: Float, pan: Offset, resetToken: Int, onTransform: (Float, Offset, Offset, Offset, Size) -> Unit) {
+    val imageName = when (subject.atlasId) {
+        "ladybug" -> "img/1798363777387.jpg"
+        "girl" -> "img/1798363818270.jpg"
+        "dog" -> "img/1798363851895.jpg"
+        else -> "img/1798363882990.jpg"
+    }
+    val bitmap = rememberAtlasImage(imageName)
+    Canvas(
+        Modifier.fillMaxSize().clipToBounds().background(
+            Brush.linearGradient(listOf(subject.tint.copy(alpha = .35f), Color(0xFF526E65))),
+            RoundedCornerShape(24.dp)
+        ).pointerInput(subject.name, resetToken) {
+            detectTransformGestures { centroid, delta, factor, _ ->
+                onTransform(factor, centroid, delta, Offset(size.width / 2f, size.height / 2f), Size(size.width.toFloat(), size.height.toFloat()))
+            }
         }
-    }
-    return state
-}
-
-class MainActivity : ComponentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setContent { VilagunkApp() }
-    }
-}
-
-@Composable
-private fun VilagunkApp() {
-    var selectedIndex by rememberSaveable { mutableIntStateOf(-1) }
-    var zoom by rememberSaveable { mutableFloatStateOf(1f) }
-    var panX by rememberSaveable { mutableFloatStateOf(0f) }
-    var panY by rememberSaveable { mutableFloatStateOf(0f) }
-    var info by rememberSaveable { mutableStateOf(true) }
-    var showCredits by rememberSaveable { mutableStateOf(false) }
-    var spotIndex by rememberSaveable { mutableIntStateOf(0) }
-    var resetToken by rememberSaveable { mutableIntStateOf(0) }
-    val selected = subjects.getOrNull(selectedIndex)
-    val spot = selected?.spots?.getOrNull(spotIndex)?.label.orEmpty()
-    val stageIndex = (ln(zoom.coerceAtLeast(1f)) / ln(2f)).toInt().coerceIn(stages.indices)
-    val stage = when {
-        spot == "Ruha" && stageIndex == 1 -> Stage("A ruha szövete", "szálak és fonalak", "A felületi mintázatot a láncfonalak és vetülékfonalak szövedéke adja.")
-        spot == "Ruha" && stageIndex == 2 -> Stage("Fonalak", "milliméteres világ", "A fonal sok vékony textilszálból sodródik vagy fonódik össze.")
-        spot == "Ruha" && stageIndex == 3 -> Stage("Textilszálak", "mikrométeres világ", "A szálak alakja és felszíne az alapanyagtól függ.")
-        spot == "Ruha" && stageIndex == 4 -> Stage("Polimerláncok", "nanométeres világ", "A textilszálak hosszú molekulaláncokból épülnek fel.")
-        selected?.atlasId == "ladybug" && spot in listOf("Egész bogár", "Páncél", "Szárny") && stageIndex == 1 ->
-            Stage("Katicabogár – makrofotó", "közeli fénykép", "Egy másik katicabogár külön makrofotója. A képváltás új felvételre vált, nem ugyanazon állat digitális nagyítása.")
-        selected?.atlasId == "ladybug" && spot in listOf("Egész bogár", "Páncél", "Szárny") && stageIndex == 2 ->
-            Stage("Bogár fedőszárnya", "elektronmikroszkóp · 400×", "Elektronmikroszkópos felvétel egy bogár fedőszárnyáról (elytron). Külön mikroszkópos minta, nem a kezdőfotón látható katicáról készült nagyítás.")
-        selected?.atlasId == "girl" && spot == "Bőr" && stageIndex == 2 ->
-            Stage("Emberi bőr szövettana", "fénymikroszkópos metszet", "Valódi emberi bőrmetszet, szőrtüszőkkel és bőrrétegekkel. Oktatási minta, nem a kezdőfotón szereplő személyből származik.")
-        else -> stages[stageIndex]
-    }
-    val pagerState = rememberPagerState(pageCount = { subjects.size })
-    val isLandscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-
-    LaunchedEffect(isLandscape) { panX = 0f; panY = 0f }
-
-    fun resetExploration() {
-        zoom = 1f
-        panX = 0f
-        panY = 0f
-        spotIndex = 0
-        info = true
-        resetToken++
-    }
-    fun selectSpot(index: Int) {
-        if (selected == null || index !in selected.spots.indices) return
-        spotIndex = index
-        val selectedLabel = selected.spots[index].label
-        zoom = when {
-            index == 0 -> 1f
-            selected.atlasId == "ladybug" && selectedLabel in listOf("Egész bogár", "Páncél", "Szárny") -> 2f
-            selected.atlasId == "girl" && selectedLabel == "Bőr" -> 4f
-            else -> 1.5f
-        }
-        panX = 0f
-        panY = 0f
-        resetToken++
-    }
-    fun updateTransform(factor: Float, centroid: Offset, delta: Offset, center: Offset, sceneSize: Size) {
-        val nextZoom = (zoom * factor).coerceIn(1f, 128f)
-        val applied = nextZoom / zoom
-        val rawX = centroid.x - center.x - (centroid.x - center.x - panX) * applied + delta.x
-        val rawY = centroid.y - center.y - (centroid.y - center.y - panY) * applied + delta.y
-        val maxX = (sceneSize.width * (nextZoom - 1f) / 2f).coerceAtLeast(0f)
-        val maxY = (sceneSize.height * (nextZoom - 1f) / 2f).coerceAtLeast(0f)
-        panX = rawX.coerceIn(-maxX, maxX)
-        panY = rawY.coerceIn(-maxY, maxY)
-        zoom = nextZoom
-    }
-
-    BackHandler(enabled = selected != null) {
-        selectedIndex = -1
-        resetExploration()
-    }
-
-    MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF276B61), background = Color(0xFFF5F2E9))) {
-        Surface(Modifier.fillMaxSize(), color = Color(0xFFF5F2E9)) {
-            if (selected == null) {
-                Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-                    HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize(), key = { subjects[it].name }) { page ->
-                        val item = subjects[page]
-                        Column(
-                            Modifier.fillMaxSize().background(item.tint.copy(alpha = .10f)).clickable {
-                                selectedIndex = page
-                                resetExploration()
-                            }.padding(horizontal = 28.dp, vertical = 24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Text(item.emoji, fontSize = 92.sp)
-                            Spacer(Modifier.height(18.dp))
-                            Text(item.name, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF23443D))
-                            Spacer(Modifier.height(10.dp))
-                            Text(item.intro, fontSize = 17.sp, lineHeight = 25.sp, color = Color(0xFF52645E))
-                            Spacer(Modifier.height(28.dp))
-                            FilledTonalButton(onClick = {
-                                selectedIndex = page
-                                resetExploration()
-                            }, modifier = Modifier.fillMaxWidth().height(54.dp)) {
-                                Text("Felfedezem", fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                            }
-                            Spacer(Modifier.height(14.dp))
-                            Text("Húzd oldalra a következő élőlényhez  •  ${page + 1}/${subjects.size}", color = Color(0xFF60716B), fontSize = 12.sp)
-                        }
+    ) {
+        val c = Offset(size.width / 2f, size.height / 2f)
+        val baseScale = minOf(size.width / 420f, size.height / 520f).coerceAtLeast(0.1f)
+        // Each scientific layer occupies the same visual frame. Zoom grows within a layer,
+        // then the next explanatory illustration takes over at the next power-of-two step.
+        val layerZoom = zoom / (1 shl stageIndex).toFloat()
+        withTransform({ translate(pan.x, pan.y); scale(layerZoom * baseScale, layerZoom * baseScale, c) }) {
+            if (stageIndex == 0) {
+                if (bitmap != null) {
+                    val imageRatio = bitmap.width.toFloat() / bitmap.height.toFloat()
+                    val frameRatio = 420f / 520f
+                    val dstWidth: Int
+                    val dstHeight: Int
+                    if (imageRatio > frameRatio) {
+                        dstWidth = 420
+                        dstHeight = (420f / imageRatio).roundToInt()
+                    } else {
+                        dstHeight = 520
+                        dstWidth = (520f * imageRatio).roundToInt()
                     }
-                    Text("Világunk", Modifier.align(Alignment.TopCenter).padding(top = 18.dp), fontSize = 23.sp, fontWeight = FontWeight.Bold, color = Color(0xFF23443D))
+                    drawImage(
+                        image = bitmap,
+                        dstOffset = androidx.compose.ui.unit.IntOffset((420 - dstWidth) / 2, (520 - dstHeight) / 2),
+                        dstSize = androidx.compose.ui.unit.IntSize(dstWidth, dstHeight)
+                    )
                 }
-            } else {
-                Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = if (isLandscape) 0.dp else 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = { selectedIndex = -1; resetExploration() }) { Text("‹ Vissza") }
-                        Column(Modifier.weight(1f)) {
-                            Text(selected.name, fontSize = if (isLandscape) 17.sp else 20.sp, fontWeight = FontWeight.Bold)
-                            Text(spot, fontSize = 12.sp, color = Color.Gray)
+            } else when (stageIndex) {
+                1 -> {
+                    if (spot == "Ruha") {
+                        // Textile surface: alternating warp and weft threads, not skin or cells.
+                        drawRect(Color(0xFFB7A58C), Offset(c.x-210f,c.y-260f), Size(420f,520f))
+                        for (i in -10..10) {
+                            val x=c.x+i*20f
+                            drawLine(Color(0xFFE7D8BE),Offset(x-6f,c.y-260f),Offset(x-6f,c.y+260f),12f)
+                            drawLine(Color(0xFF8C7761),Offset(x+5f,c.y-260f),Offset(x+5f,c.y+260f),3f)
                         }
-                        TextButton(onClick = { showCredits = true }) { Text("Képek", fontSize = 13.sp) }
-                        TextButton(onClick = { resetExploration() }) { Text("Újrakezdés", fontSize = 13.sp) }
-                    }
-                    Column(Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 4.dp)) {
-                        Text("Felfedezhető részek", Modifier.padding(start = 14.dp, bottom = 2.dp), color = Color(0xFF68766F), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            selected.spots.forEachIndexed { index, item ->
-                                FilterChip(selected = spotIndex == index, onClick = { selectSpot(index) }, label = { Text(item.label) })
-                            }
-                        }
-                    }
-                    if (isLandscape) {
-                        Row(Modifier.weight(1f).fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Box(Modifier.weight(1f).fillMaxHeight()) {
-                                PhotoZoomScene(selected, spot, stageIndex, zoom, Offset(panX, panY), resetToken,
-                                    onTransform = { f, c, d, center, size -> updateTransform(f, c, d, center, size) },
-                                    onHotspotTap = { selectSpot(it) })
-                                ZoomReadout(zoom, stage.scale, Modifier.align(Alignment.TopEnd))
-                                FilledTonalButton(onClick = { info = !info }, Modifier.align(Alignment.BottomEnd).padding(8.dp)) { Text(if (info) "Leírás elrejtése" else "Mit látok?") }
-                            }
-                            if (info) DescriptionPanel(stage, selected.spots[spotIndex], Modifier.width(230.dp).fillMaxHeight())
+                        for (j in -13..13) {
+                            val y=c.y+j*20f
+                            drawLine(Color(0xFFF0E2C8),Offset(c.x-210f,y-5f),Offset(c.x+210f,y-5f),11f)
+                            drawLine(Color(0xFF907B64),Offset(c.x-210f,y+6f),Offset(c.x+210f,y+6f),2f)
                         }
                     } else {
-                        Box(Modifier.weight(1f).fillMaxWidth().padding(10.dp)) {
-                            PhotoZoomScene(selected, spot, stageIndex, zoom, Offset(panX, panY), resetToken,
-                                onTransform = { f, c, d, center, size -> updateTransform(f, c, d, center, size) },
-                                onHotspotTap = { selectSpot(it) })
-                            ZoomReadout(zoom, stage.scale, Modifier.align(Alignment.TopEnd))
-                            FilledTonalButton(onClick = { info = !info }, Modifier.align(Alignment.BottomEnd).padding(12.dp)) { Text(if (info) "Leírás elrejtése" else "Mit látok?") }
+                    // A close-up of biological surfaces: pores, scales and fine fibres.
+                    val surface = when (subject.name) {
+                        "Bogár" -> Color(0xFFB9473D)
+                        "Kutya" -> Color(0xFFC99A68)
+                        "Kislány" -> Color(0xFFE7B69E)
+                        else -> Color(0xFF75C8A7)
+                    }
+                    drawRect(surface, Offset(c.x-210f,c.y-260f), Size(420f,520f))
+                    for (row in -5..5) for (col in -4..4) {
+                        val x = c.x + col * 44f + if (row % 2 == 0) 0f else 20f
+                        val y = c.y + row * 46f
+                        if (subject.name == "Kutya" || subject.name == "Kislány") {
+                            drawLine(surface.copy(red=(surface.red*.78f).coerceIn(0f,1f)), Offset(x,y+15f), Offset(x+if(col%2==0) 12f else -9f,y-24f), 3f)
+                            drawCircle(Color(0xFF8F6650).copy(alpha=.35f), 3f, Offset(x,y))
+                        } else {
+                            drawCircle(Color.White.copy(alpha=.20f), 12f, Offset(x,y), style=Stroke(2f))
+                            drawCircle(Color(0xFF663E35).copy(alpha=.28f), 3f, Offset(x,y))
                         }
-                        if (info) DescriptionPanel(stage, selected.spots[spotIndex], Modifier.fillMaxWidth())
+                    }
+                    if (subject.name == "Bogár") {
+                        drawLine(Color(0xFF5C2727), Offset(c.x-205f,c.y), Offset(c.x+205f,c.y), 5f)
+                    }
                     }
                 }
-            }
-            if (showCredits) {
-                AlertDialog(
-                    onDismissRequest = { showCredits = false },
-                    title = { Text("A képek forrásai") },
-                    text = {
-                        Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
-                            Text(
-                                "Katicabogár – teljes fotó: CECILIJA1122, CC0 1.0.\n\n" +
-                                "Katicabogár makrofotó: Mathieu Landretti, CC BY-SA 4.0.\n\n" +
-                                "Bogár fedőszárny SEM: Gabriel Ewig, CC BY 4.0. Külön minta, nem a kezdőfotón szereplő állat.\n\n" +
-                                "Kutya: Editor abcdef, CC0 1.0.\n\n" +
-                                "Kislány: Monica Gozalo, CC0 1.0 (eredeti Unsplash-közzététel 2017. június 5. előtt).\n\n" +
-                                "Emberi bőr szövettana: Pathologist without beard, CC BY 4.0. Általános szövettani minta.\n\n" +
-                                "Papucsállatka: MTadey, CC BY 4.0.\n\n" +
-                                "A forrásoldalak és licencfeltételek: ASSET_CREDITS.md a projektben.",
-                                fontSize = 13.sp, lineHeight = 19.sp
-                            )
+                2 -> {
+                    if (spot == "Ruha") {
+                        // Close-up of yarn: a bundle of twisted textile fibres.
+                        drawCircle(Color(0xFFD8C5A5),185f,c)
+                        drawCircle(Color(0xFF8D7960),185f,c,style=Stroke(7f))
+                        for(i in 0..15) {
+                            val a=i*(Math.PI*2/16)
+                            val p=Offset(c.x+kotlin.math.cos(a).toFloat()*105f,c.y+kotlin.math.sin(a).toFloat()*105f)
+                            drawCircle(Color(0xFFF0E2C8),42f,p)
+                            drawCircle(Color(0xFF9E896E),42f,p,style=Stroke(3f))
                         }
-                    },
-                    confirmButton = { TextButton(onClick = { showCredits = false }) { Text("Bezárás") } }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ZoomReadout(zoom: Float, scale: String, modifier: Modifier = Modifier) {
-    Column(modifier.padding(8.dp), horizontalAlignment = Alignment.End) {
-        Surface(color = Color(0xCC18332F), shape = RoundedCornerShape(12.dp)) {
-            Text("Nagyítás: " + String.format(java.util.Locale("hu", "HU"), "%.1f", zoom) + "×", Modifier.padding(9.dp), color = Color.White, fontSize = 11.sp)
-        }
-        Spacer(Modifier.height(4.dp))
-        Surface(color = Color(0xCC18332F), shape = RoundedCornerShape(12.dp)) {
-            Text(scale, Modifier.padding(8.dp), color = Color.White, fontSize = 10.sp)
-        }
-    }
-}
-
-@Composable
-private fun DescriptionPanel(stage: Stage, part: Hotspot, modifier: Modifier = Modifier) {
-    Surface(modifier, color = Color(0xFFFDFBF4), shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp), shadowElevation = 6.dp) {
-        Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.Center) {
-            Text(part.label, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF23443D))
-            Spacer(Modifier.height(6.dp))
-            Text(part.description.ifBlank { "Válassz ki egy testrészt a fenti listából, hogy megismerd." }, color = Color(0xFF52645E), fontSize = 13.sp, lineHeight = 18.sp)
-            Spacer(Modifier.height(12.dp))
-            Divider(color = Color(0xFFDCE4DD))
-            Spacer(Modifier.height(10.dp))
-            Text(stage.title, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(4.dp))
-            Text(stage.scale, color = Color(0xFF39766B), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(6.dp))
-            Text(stage.text, color = Color(0xFF52645E), fontSize = 12.sp, lineHeight = 17.sp)
-            Spacer(Modifier.height(8.dp))
-            Text("Két ujjal nagyíts • Húzd a képet", color = Color(0xFF718079), fontSize = 10.sp)
-        }
-    }
-}
-
-@Composable
-private fun PhotoZoomScene(
-    subject: Subject, spot: String, stageIndex: Int, zoom: Float, pan: Offset, resetToken: Int,
-    onTransform: (Float, Offset, Offset, Offset, Size) -> Unit, onHotspotTap: (Int) -> Unit
-) {
-    val path = atlasPath(subject, spot, stageIndex)
-    val bitmap = rememberAtlasImage(path)
-    BoxWithConstraints(
-        Modifier.fillMaxSize().clip(RoundedCornerShape(24.dp)).background(Color(0xFF172B27)).clipToBounds()
-            .pointerInput(subject.name, resetToken) {
-                detectTransformGestures { centroid, delta, factor, _ ->
-                    onTransform(factor, centroid, delta, Offset(size.width / 2f, size.height / 2f), Size(size.width.toFloat(), size.height.toFloat()))
+                    } else {
+                    // A tissue-like arrangement: many neighbouring cells working together.
+                    for (row in -3..3) for (col in -3..3) {
+                        val p = Offset(c.x + col*62f + if(row%2==0) 0f else 31f, c.y + row*62f)
+                        drawCircle(Color(0xFFB9E0C9), 29f, p)
+                        drawCircle(Color(0xFF4F9B83), 29f, p, style=Stroke(3f))
+                        drawCircle(Color(0xFF587EAA), 8f, p + Offset(2f,1f))
+                    }
+                    }
                 }
-            }
-    ) {
-        if (bitmap != null) {
-            val ratio = bitmap.width.toFloat() / bitmap.height.toFloat()
-            val imageWidth = if (maxWidth / maxHeight > ratio) maxHeight * ratio else maxWidth
-            val imageHeight = imageWidth / ratio
-            Box(Modifier.width(imageWidth).height(imageHeight).align(Alignment.Center).graphicsLayer {
-                val layerZoom = zoom / (1 shl stageIndex).toFloat()
-                scaleX = layerZoom
-                scaleY = layerZoom
-                translationX = pan.x
-                translationY = pan.y
-            }) {
-                Image(bitmap, contentDescription = "${subject.name} – ${stageIndex + 1}. nagyítási szint", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
-                // The provided reference diagrams contain embedded callouts.
-                // Until clean artwork is integrated, anatomy parts are selected
-                // through the interactive label chips above the image.
-            }
-        } else {
-            Column(Modifier.align(Alignment.Center).padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("📷", fontSize = 46.sp)
-                Spacer(Modifier.height(12.dp))
-                Text("A valódi képanyag még nincs telepítve", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    path ?: "Ehhez a szinthez tudományos modell szükséges.",
-                    color = Color(0xFFB8C9C2), fontSize = 11.sp
-                )
-                Spacer(Modifier.height(8.dp))
-                Text("Nem helyettesítjük a fényképet kitalált geometriai rajzzal.", color = Color(0xFFD9E4DF), fontSize = 12.sp)
+                3 -> {
+                    when {
+                        spot == "Ruha" -> {
+                            // Individual textile filaments; deliberately no biological cell imagery.
+                            for(i in -8..8) {
+                                val x=c.x+i*22f
+                                drawLine(Color(0xFFE9D9BB),Offset(x-18f,c.y-250f),Offset(x+18f,c.y+250f),13f)
+                                drawLine(Color(0xFF9E896E),Offset(x-12f,c.y-250f),Offset(x+24f,c.y+250f),2f)
+                            }
+                        }
+                        subject.name == "Egysejtű élőlény" -> {
+                            // Paramecium-like ciliated unicellular organism schematic.
+                            drawOval(Color(0xFFB9E6D0),Offset(c.x-190f,c.y-105f),Size(380f,210f))
+                            drawOval(Color(0xFF4D9C83),Offset(c.x-190f,c.y-105f),Size(380f,210f),style=Stroke(8f))
+                            for(i in 0..38) {
+                                val a=i*(Math.PI*2/39)
+                                val p=Offset(c.x+kotlin.math.cos(a).toFloat()*190f,c.y+kotlin.math.sin(a).toFloat()*105f)
+                                val q=p+Offset(kotlin.math.cos(a).toFloat()*22f,kotlin.math.sin(a).toFloat()*22f)
+                                drawLine(Color(0xFF4D9C83),p,q,3f)
+                            }
+                            drawOval(Color(0xFF647FB4),Offset(c.x-65f,c.y-38f),Size(130f,76f))
+                            drawCircle(Color(0xFF4A669B),18f,c+Offset(80f,20f))
+                            drawCircle(Color(0xFF78B7A1),22f,c+Offset(-112f,42f),style=Stroke(5f))
+                        }
+                        subject.name == "Bogár" -> {
+                            // Insect epidermal cell under the cuticle.
+                            drawRoundRect(Color(0xFFE9C78E),Offset(c.x-150f,c.y-115f),Size(300f,230f),androidx.compose.ui.geometry.CornerRadius(34f))
+                            drawLine(Color(0xFF9C7047),Offset(c.x-170f,c.y-125f),Offset(c.x+170f,c.y-125f),12f)
+                            drawOval(Color(0xFF6D8FC0),Offset(c.x-48f,c.y-35f),Size(96f,70f))
+                            for(i in 0..8) drawCircle(Color(0xFFB88754),5f,Offset(c.x-110f+i*27f,c.y+75f))
+                        }
+                        spot == "Izom" -> {
+                            // Skeletal muscle fibre: elongated, striated and multinucleated.
+                            drawRoundRect(Color(0xFFE7A0A0),Offset(c.x-190f,c.y-100f),Size(380f,200f),androidx.compose.ui.geometry.CornerRadius(90f))
+                            for(i in -8..8) drawLine(Color(0xFFB85F70),Offset(c.x+i*22f,c.y-88f),Offset(c.x+i*22f,c.y+88f),5f)
+                            listOf(-135f,-65f,65f,135f).forEach { x -> drawOval(Color(0xFF596F9D),Offset(c.x+x-13f,c.y-12f),Size(26f,24f)) }
+                        }
+                        else -> {
+                            // Flattened epithelial keratinocyte with a central nucleus.
+                            drawOval(Color(0xFFF0C8A8),Offset(c.x-190f,c.y-105f),Size(380f,210f))
+                            drawOval(Color(0xFFB77E65),Offset(c.x-190f,c.y-105f),Size(380f,210f),style=Stroke(8f))
+                            drawOval(Color(0xFF718DB9),Offset(c.x-48f,c.y-42f),Size(96f,84f))
+                        }
+                    }
+                }
+                4 -> {
+                    if (spot == "Ruha") {
+                        // Polymer chains in a textile fibre; not a biological cell.
+                        for (row in -3..3) {
+                            val y=c.y+row*58f
+                            for (i in 0..7) {
+                                val x=c.x-175f+i*50f
+                                drawLine(Color(0xFF6D8FB8),Offset(x,y),Offset(x+25f,y+if(i%2==0) 16f else -16f),5f)
+                                drawCircle(Color(0xFF4F9B83),12f,Offset(x,y))
+                            }
+                        }
+                    } else {
+                    // Cell interior: nucleus, mitochondria, endoplasmic reticulum and ribosomes.
+                    drawCircle(Color(0xFFB9E6D0), 196f, c)
+                    drawCircle(Color(0xFF4D9C83), 196f, c, style=Stroke(8f))
+                    drawCircle(Color(0xFF789BCB), 78f, c + Offset(-38f,-12f))
+                    drawCircle(Color(0xFF354E7A), 28f, c + Offset(-38f,-12f))
+                    for (i in 0..5) {
+                        val y = c.y - 105f + i*30f
+                        drawLine(Color(0xFF477E9B), Offset(c.x+45f,y), Offset(c.x+145f,y+if(i%2==0) 12f else -12f), 5f)
+                    }
+                    listOf(Offset(110f,-95f),Offset(112f,70f),Offset(-125f,92f),Offset(-125f,-110f)).forEach {
+                        drawOval(Color(0xFFE9A66F), Offset(c.x+it.x-32f,c.y+it.y-18f), Size(64f,36f))
+                        drawLine(Color(0xFFB66D45), Offset(c.x+it.x-20f,c.y+it.y), Offset(c.x+it.x+20f,c.y+it.y), 3f)
+                    }
+                    for (i in 0..35) {
+                        val x = c.x - 150f + (i%9)*36f
+                        val y = c.y - 150f + (i/9)*78f
+                        drawCircle(Color(0xFF416E64), 3f, Offset(x,y))
+                    }
+                    }
+                }
+                5 -> {
+                    if (spot == "Ruha") {
+                        // Repeating molecular units in a polymer chain; chemistry depends on fibre type.
+                        for (i in 0..9) {
+                            val x=c.x-210f+i*46f
+                            drawLine(Color(0xFF6D8FB8),Offset(x,c.y-24f),Offset(x+46f,c.y+24f),7f)
+                            drawCircle(Color(0xFF4F9B83),17f,Offset(x,c.y-24f))
+                            drawCircle(Color(0xFFE5B45F),17f,Offset(x+46f,c.y+24f))
+                        }
+                    } else {
+                    // Schematic DNA double helix: two backbones joined by base-pair rungs.
+                    for (i in 0..18) {
+                        val y = c.y - 210f + i*23f
+                        val phase = i * 0.62f
+                        val x1 = c.x + kotlin.math.sin(phase)*82f
+                        val x2 = c.x - kotlin.math.sin(phase)*82f
+                        if (i > 0) {
+                            val py = y - 23f
+                            val p1 = c.x + kotlin.math.sin((i-1)*0.62f)*82f
+                            val p2 = c.x - kotlin.math.sin((i-1)*0.62f)*82f
+                            drawLine(Color(0xFF398B83), Offset(p1,py), Offset(x1,y), 9f)
+                            drawLine(Color(0xFF4E77B5), Offset(p2,py), Offset(x2,y), 9f)
+                        }
+                        drawLine(Color(0xFFE5B45F), Offset(x1,y), Offset(x2,y), 6f)
+                        drawCircle(Color(0xFF398B83), 8f, Offset(x1,y))
+                        drawCircle(Color(0xFF4E77B5), 8f, Offset(x2,y))
+                    }
+                    }
+                }
+                6 -> {
+                    // Modern schematic atom model: a compact nucleus and diffuse orbitals,
+                    // not electrons travelling on literal planetary tracks.
+                    drawOval(Color(0xFF7FA6D8).copy(alpha=.12f), Offset(c.x-170f,c.y-95f), Size(340f,190f))
+                    drawOval(Color(0xFF7FA6D8).copy(alpha=.18f), Offset(c.x-95f,c.y-170f), Size(190f,340f))
+                    drawOval(Color(0xFF527DB2), Offset(c.x-38f,c.y-38f), Size(76f,76f))
+                    for (i in 0..7) {
+                        val angle = i * (Math.PI/4.0)
+                        val p = Offset(c.x + kotlin.math.cos(angle).toFloat()*27f, c.y + kotlin.math.sin(angle).toFloat()*27f)
+                        drawCircle(if(i%2==0) Color(0xFFD66F62) else Color(0xFFE6C16D), 13f, p)
+                    }
+                    drawCircle(Color(0xFF397FBA), 12f, Offset(c.x+130f,c.y-45f))
+                    drawCircle(Color(0xFF397FBA), 12f, Offset(c.x-80f,c.y+135f))
+                }
+                else -> {
+                    // Conceptual proton model: three valence quarks bound by gluon fields.
+                    drawCircle(Color(0xFFB9D7E8), 178f, c)
+                    drawCircle(Color(0xFF477DA3), 178f, c, style=Stroke(8f))
+                    val q1 = c + Offset(-72f,-48f)
+                    val q2 = c + Offset(76f,-54f)
+                    val q3 = c + Offset(0f,82f)
+                    drawLine(Color(0xFFB45F56), q1, q2, 13f)
+                    drawLine(Color(0xFFB45F56), q2, q3, 13f)
+                    drawLine(Color(0xFFB45F56), q3, q1, 13f)
+                    drawCircle(Color(0xFFE47767), 48f, q1)
+                    drawCircle(Color(0xFFE7BE63), 48f, q2)
+                    drawCircle(Color(0xFF6A9EC9), 48f, q3)
+                    for (i in 0..11) {
+                        val a = i * (Math.PI/6.0)
+                        drawCircle(Color.White.copy(alpha=.65f), 5f, Offset(c.x+kotlin.math.cos(a).toFloat()*135f,c.y+kotlin.math.sin(a).toFloat()*135f))
+                    }
+                }
             }
         }
     }
