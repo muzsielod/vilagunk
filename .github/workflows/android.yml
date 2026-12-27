@@ -18,6 +18,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
+      # Reuse one CI debug key so APKs from successive runs can update
+      # the same installed test app. This is not a production release key.
+      - name: Restore stable test signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: vilagunk-ci-debug-signing-key-v1
       - name: Build debug APK
         run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
