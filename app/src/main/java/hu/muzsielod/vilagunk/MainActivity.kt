@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -47,7 +48,7 @@ private val subjects = listOf(
     Subject("Egysejtű élőlény", "🦠", Color(0xFF69A98A), "Egyetlen sejtben is elfér egy teljes élőlény. Fedezd fel, mi található benne!", listOf("Egysejtű", "Sejthártya", "Sejtplazma", "Sejtmag")),
     Subject("Bogár", "🐞", Color(0xFFE45B52), "Fedezd fel a bogár pöttyeit, páncélját, szárnyait és apró lábait!", listOf("Egész bogár", "Szem", "Páncél", "Szárny", "Láb")),
     Subject("Kutya", "🐶", Color(0xFFD49A58), "Nézz közelről a kutya orrához, szőréhez, tappancsához és szeméhez!", listOf("Egész kutya", "Orr", "Szőr", "Szem", "Tappancs")),
-    Subject("Kislány", "👧", Color(0xFF62A9C9), "Ismerd meg a bőr, a haj, a szem és az izmok apró építőelemeit!", listOf("Egész test", "Bőr", "Haj", "Szem", "Izom"))
+    Subject("Kislány", "👧", Color(0xFF62A9C9), "Ismerd meg a bőr, a haj, a szem és az izmok apró építőelemeit!", listOf("Egész test", "Bőr", "Haj", "Szem", "Izom", "Ruha"))
 )
 
 private val stages = listOf(
@@ -83,6 +84,19 @@ private fun VilagunkApp() {
     val stage = stages[stageIndex]
     val pagerState = rememberPagerState(pageCount = { subjects.size })
     val isLandscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    fun updateTransform(factor: Float, centroid: Offset, delta: Offset, center: Offset, sceneSize: Size) {
+        val nextZoom = (zoom * factor).coerceIn(1f, 128f)
+        val nextStage = (ln(nextZoom) / ln(2f)).toInt().coerceIn(stages.indices)
+        val baseScale = minOf(sceneSize.width / 420f, sceneSize.height / 520f).coerceAtLeast(0.1f)
+        val layerScale = baseScale * (nextZoom / (1 shl nextStage).toFloat())
+        val appliedFactor = nextZoom / zoom
+        val rawX = centroid.x - center.x - (centroid.x - center.x - panX) * appliedFactor + delta.x
+        val rawY = centroid.y - center.y - (centroid.y - center.y - panY) * appliedFactor + delta.y
+        panX = rawX.coerceIn(-((420f * layerScale - sceneSize.width) / 2f).coerceAtLeast(0f), ((420f * layerScale - sceneSize.width) / 2f).coerceAtLeast(0f))
+        panY = rawY.coerceIn(-((520f * layerScale - sceneSize.height) / 2f).coerceAtLeast(0f), ((520f * layerScale - sceneSize.height) / 2f).coerceAtLeast(0f))
+        zoom = nextZoom
+    }
 
     fun resetExploration() {
         zoom = 1f
@@ -189,16 +203,11 @@ private fun VilagunkApp() {
                                 ZoomScene(
                                     subject = selected,
                                     stageIndex = stageIndex,
+                                    spot = spot,
                                     zoom = zoom,
                                     pan = Offset(panX, panY),
                                     resetToken = resetToken,
-                                    onTransform = { factor, centroid, delta, center ->
-                                        val nextZoom = (zoom * factor).coerceIn(1f, 128f)
-                                        val appliedFactor = nextZoom / zoom
-                                        panX = centroid.x - center.x - (centroid.x - center.x - panX) * appliedFactor + delta.x
-                                        panY = centroid.y - center.y - (centroid.y - center.y - panY) * appliedFactor + delta.y
-                                        zoom = nextZoom
-                                    }
+                                    onTransform = { factor, centroid, delta, center, sceneSize -> updateTransform(factor, centroid, delta, center, sceneSize) }
                                 )
                                 Column(Modifier.align(Alignment.TopEnd).padding(8.dp), horizontalAlignment = Alignment.End) {
                                     Surface(color = Color(0xCC18332F), shape = RoundedCornerShape(12.dp)) {
@@ -237,16 +246,11 @@ private fun VilagunkApp() {
                             ZoomScene(
                                 subject = selected,
                                 stageIndex = stageIndex,
+                                spot = spot,
                                 zoom = zoom,
                                 pan = Offset(panX, panY),
                                 resetToken = resetToken,
-                                onTransform = { factor, centroid, delta, center ->
-                                    val nextZoom = (zoom * factor).coerceIn(1f, 128f)
-                                    val appliedFactor = nextZoom / zoom
-                                    panX = centroid.x - center.x - (centroid.x - center.x - panX) * appliedFactor + delta.x
-                                    panY = centroid.y - center.y - (centroid.y - center.y - panY) * appliedFactor + delta.y
-                                    zoom = nextZoom
-                                }
+                                onTransform = { factor, centroid, delta, center, sceneSize -> updateTransform(factor, centroid, delta, center, sceneSize) }
                             )
                             Column(Modifier.align(Alignment.TopEnd).padding(12.dp), horizontalAlignment = Alignment.End) {
                                 Surface(color = Color(0xCC18332F), shape = RoundedCornerShape(12.dp)) {
@@ -281,14 +285,14 @@ private fun VilagunkApp() {
 }
 
 @Composable
-private fun ZoomScene(subject: Subject, stageIndex: Int, zoom: Float, pan: Offset, resetToken: Int, onTransform: (Float, Offset, Offset, Offset) -> Unit) {
+private fun ZoomScene(subject: Subject, stageIndex: Int, spot: String, zoom: Float, pan: Offset, resetToken: Int, onTransform: (Float, Offset, Offset, Offset, Size) -> Unit) {
     Canvas(
-        Modifier.fillMaxSize().background(
+        Modifier.fillMaxSize().clipToBounds().background(
             Brush.linearGradient(listOf(subject.tint.copy(alpha = .35f), Color(0xFF526E65))),
             RoundedCornerShape(24.dp)
         ).pointerInput(subject.name, resetToken) {
             detectTransformGestures { centroid, delta, factor, _ ->
-                onTransform(factor, centroid, delta, Offset(size.width / 2f, size.height / 2f))
+                onTransform(factor, centroid, delta, Offset(size.width / 2f, size.height / 2f), Size(size.width.toFloat(), size.height.toFloat()))
             }
         }
     ) {
