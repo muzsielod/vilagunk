@@ -676,3 +676,4 @@ private fun ZoomScene(subject: Subject, stageIndex: Int, spot: String, zoom: Flo
         }
     }
 }
+}
