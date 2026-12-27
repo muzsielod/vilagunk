@@ -436,11 +436,10 @@ private fun DescriptionPanel(stage: Stage, part: Hotspot, modifier: Modifier = M
 @Composable
 private fun ZoomScene(subject: Subject, stageIndex: Int, spot: String, zoom: Float, pan: Offset, resetToken: Int, onTransform: (Float, Offset, Offset, Offset, Size) -> Unit) {
     val drawingStageIndex = if (subject.atlasId == "paramecium") listOf(0, 1, 4, 5, 6, 7)[stageIndex.coerceIn(0, 5)] else stageIndex
-    val imageName = when (subject.atlasId) {
-        "ladybug" -> "img/ladybug.jpg"
-        // The legacy filenames contain the opposite illustrations.
-        "girl" -> "img/paramecium.jpg"
-        "paramecium" -> "img/girl.jpg"
+    // The supplied starting illustration is shown only at level zero.
+    // At deeper levels, use a real subject-specific atlas layer when one exists;
+    // otherwise let the subject-specific schematic renderer draw the next level.
+    val imageName: String? = when (subject.atlasId) {
         "dog" -> when (stageIndex) {
             0 -> "img/1798375741289.jpg"
             1 -> "img/1798375783621.jpg"
@@ -454,15 +453,35 @@ private fun ZoomScene(subject: Subject, stageIndex: Int, spot: String, zoom: Flo
             9 -> "img/1798376588525.jpg"
             else -> "img/1798376747915.jpg"
         }
-        else -> "img/paramecium.jpg"
+        "ladybug", "girl", "paramecium" -> if (stageIndex == 0) {
+            when (subject.atlasId) {
+                "ladybug" -> "img/ladybug.jpg"
+                // The legacy filenames contain the opposite illustrations.
+                "girl" -> "img/paramecium.jpg"
+                else -> "img/girl.jpg"
+            }
+        } else {
+            atlasPath(subject, spot, stageIndex)
+        }
+        else -> null
     }
     val bitmap = rememberAtlasImage(imageName)
     Crossfade(targetState = bitmap, animationSpec = tween(durationMillis = 260), label = "atlas-layer-transition") { layerBitmap ->
-    Canvas(
+    Box(
         Modifier.fillMaxSize().clipToBounds().background(Color.White).pointerInput(subject.name, resetToken) {
             detectTransformGestures { centroid, delta, factor, _ ->
                 onTransform(factor, centroid, delta, Offset(size.width / 2f, size.height / 2f), Size(size.width.toFloat(), size.height.toFloat()))
             }
+        }
+    ) {
+    val layerZoom = zoom / (1 shl stageIndex).toFloat()
+    Canvas(
+        Modifier.fillMaxSize().graphicsLayer {
+            scaleX = layerZoom
+            scaleY = layerZoom
+            translationX = pan.x
+            translationY = pan.y
+            transformOrigin = androidx.compose.ui.graphics.TransformOrigin.Center
         }
     ) {
         val c = Offset(size.width / 2f, size.height / 2f)
@@ -477,10 +496,9 @@ private fun ZoomScene(subject: Subject, stageIndex: Int, spot: String, zoom: Flo
         } else {
             minOf(size.width / 420f, size.height / 520f).coerceAtLeast(0.1f)
         }
-        // Each scientific layer occupies the same visual frame. Zoom grows within a layer,
-        // then the next explanatory illustration takes over at the next power-of-two step.
-        val layerZoom = zoom / (1 shl stageIndex).toFloat()
-        withTransform({ translate(pan.x, pan.y); scale(layerZoom * photoScale, layerZoom * photoScale, c) }) {
+        // Apply only the base image/design fit in Canvas. Pinch scale and pan
+        // are applied once by the parent graphics layer above, in viewport pixels.
+        withTransform({ scale(photoScale, photoScale, c) }) {
             if (layerBitmap != null) {
                 val image = layerBitmap
                 drawImage(
@@ -692,6 +710,7 @@ private fun ZoomScene(subject: Subject, stageIndex: Int, spot: String, zoom: Flo
                 }
             }
         }
+    }
     }
 }
 }
