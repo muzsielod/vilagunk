@@ -310,7 +310,7 @@ private fun VilagunkApp() {
                                 ZoomReadout(zoom, stage.scale, Modifier.align(Alignment.TopEnd))
                                 FilledTonalButton(onClick = { info = !info }, Modifier.align(Alignment.BottomEnd).padding(8.dp)) { Text(if (info) "Leírás elrejtése" else "Mit látok?") }
                             }
-                            if (info) DescriptionPanel(stage, Modifier.width(230.dp).fillMaxHeight())
+                            if (info) DescriptionPanel(stage, selected.spots[spotIndex], Modifier.width(230.dp).fillMaxHeight())
                         }
                     } else {
                         Box(Modifier.weight(1f).fillMaxWidth().padding(10.dp)) {
@@ -320,7 +320,7 @@ private fun VilagunkApp() {
                             ZoomReadout(zoom, stage.scale, Modifier.align(Alignment.TopEnd))
                             FilledTonalButton(onClick = { info = !info }, Modifier.align(Alignment.BottomEnd).padding(12.dp)) { Text(if (info) "Leírás elrejtése" else "Mit látok?") }
                         }
-                        if (info) DescriptionPanel(stage, Modifier.fillMaxWidth())
+                        if (info) DescriptionPanel(stage, selected.spots[spotIndex], Modifier.fillMaxWidth())
                     }
                 }
             }
@@ -364,15 +364,21 @@ private fun ZoomReadout(zoom: Float, scale: String, modifier: Modifier = Modifie
 }
 
 @Composable
-private fun DescriptionPanel(stage: Stage, modifier: Modifier = Modifier) {
+private fun DescriptionPanel(stage: Stage, part: Hotspot, modifier: Modifier = Modifier) {
     Surface(modifier, color = Color(0xFFFDFBF4), shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp), shadowElevation = 6.dp) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.Center) {
-            Text(stage.title, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.Center) {
+            Text(part.label, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF23443D))
             Spacer(Modifier.height(6.dp))
-            Text(stage.scale, color = Color(0xFF39766B), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(8.dp))
-            Text(stage.text, color = Color(0xFF52645E), fontSize = 13.sp, lineHeight = 18.sp)
+            Text(part.description.ifBlank { "Válassz ki egy testrészt a fenti listából, hogy megismerd." }, color = Color(0xFF52645E), fontSize = 13.sp, lineHeight = 18.sp)
+            Spacer(Modifier.height(12.dp))
+            Divider(color = Color(0xFFDCE4DD))
             Spacer(Modifier.height(10.dp))
+            Text(stage.title, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(4.dp))
+            Text(stage.scale, color = Color(0xFF39766B), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(6.dp))
+            Text(stage.text, color = Color(0xFF52645E), fontSize = 12.sp, lineHeight = 17.sp)
+            Spacer(Modifier.height(8.dp))
             Text("Két ujjal nagyíts • Húzd a képet", color = Color(0xFF718079), fontSize = 10.sp)
         }
     }
