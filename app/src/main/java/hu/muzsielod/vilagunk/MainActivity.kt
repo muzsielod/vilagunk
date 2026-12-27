@@ -256,34 +256,20 @@ private fun VilagunkApp() {
     MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF276B61), background = Color(0xFFF5F2E9))) {
         Surface(Modifier.fillMaxSize(), color = Color(0xFFF5F2E9)) {
             if (selected == null) {
-                Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-                    HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize(), key = { subjects[it].name }) { page ->
-                        val item = subjects[page]
-                        Column(
-                            Modifier.fillMaxSize().background(item.tint.copy(alpha = .10f)).clickable {
-                                selectedIndex = page
-                                resetExploration()
-                            }.padding(horizontal = 28.dp, vertical = 24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Text(item.emoji, fontSize = 92.sp)
-                            Spacer(Modifier.height(18.dp))
-                            Text(item.name, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF23443D))
-                            Spacer(Modifier.height(10.dp))
-                            Text(item.intro, fontSize = 17.sp, lineHeight = 25.sp, color = Color(0xFF52645E))
-                            Spacer(Modifier.height(28.dp))
-                            FilledTonalButton(onClick = {
-                                selectedIndex = page
-                                resetExploration()
-                            }, modifier = Modifier.fillMaxWidth().height(54.dp)) {
-                                Text("Felfedezem", fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                            }
-                            Spacer(Modifier.height(14.dp))
-                            Text("Húzd oldalra a következő élőlényhez  •  ${page + 1}/${subjects.size}", color = Color(0xFF60716B), fontSize = 12.sp)
-                        }
+                Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).background(Color(0xFFF5F2E9)).padding(horizontal = 14.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Világunk", fontSize = 27.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF23443D))
+                    Text("Válassz, mit szeretnél felfedezni!", fontSize = 14.sp, color = Color(0xFF64756E), modifier = Modifier.padding(top = 3.dp, bottom = 12.dp))
+                    val homeOrder = listOf(1, 3, 2, 0)
+                    Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        HomeSubjectCard(subjects[homeOrder[0]], "home/ladybug.jpg", Modifier.weight(1f).fillMaxHeight()) { selectedIndex = homeOrder[0]; resetExploration() }
+                        HomeSubjectCard(subjects[homeOrder[1]], "home/girl.jpg", Modifier.weight(1f).fillMaxHeight()) { selectedIndex = homeOrder[1]; resetExploration() }
                     }
-                    Text("Világunk", Modifier.align(Alignment.TopCenter).padding(top = 18.dp), fontSize = 23.sp, fontWeight = FontWeight.Bold, color = Color(0xFF23443D))
+                    Spacer(Modifier.height(10.dp))
+                    Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        HomeSubjectCard(subjects[homeOrder[2]], "home/dog.jpg", Modifier.weight(1f).fillMaxHeight()) { selectedIndex = homeOrder[2]; resetExploration() }
+                        HomeSubjectCard(subjects[homeOrder[3]], "home/paramecium.jpg", Modifier.weight(1f).fillMaxHeight()) { selectedIndex = homeOrder[3]; resetExploration() }
+                    }
+                    Text("Érintsd meg a képet a felfedezéshez", Modifier.padding(top = 10.dp), fontSize = 11.sp, color = Color(0xFF718079))
                 }
             } else {
                 Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
@@ -349,6 +335,23 @@ private fun VilagunkApp() {
                     confirmButton = { TextButton(onClick = { showCredits = false }) { Text("Bezárás") } }
                 )
             }
+        }
+    }
+}
+
+
+@Composable
+private fun HomeSubjectCard(subject: Subject, imagePath: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val bitmap = rememberAtlasImage(imagePath)
+    Surface(modifier = modifier.clickable(onClick = onClick), color = Color.White, shape = RoundedCornerShape(20.dp), shadowElevation = 4.dp) {
+        Column(Modifier.fillMaxSize().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            if (bitmap != null) {
+                Image(bitmap = bitmap, contentDescription = subject.name, modifier = Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(14.dp)), contentScale = ContentScale.Fit)
+            } else {
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Text(subject.emoji, fontSize = 56.sp) }
+            }
+            Text(subject.name, Modifier.padding(top = 7.dp, bottom = 2.dp), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Color(0xFF23443D))
+            Text("Felfedezem  ›", fontSize = 12.sp, color = subject.tint, fontWeight = FontWeight.SemiBold)
         }
     }
 }
