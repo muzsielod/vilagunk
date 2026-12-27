@@ -36,7 +36,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.unit.IntOffset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -325,7 +324,7 @@ private fun PhotoZoomScene(
     BoxWithConstraints(
         Modifier.fillMaxSize().clip(RoundedCornerShape(24.dp)).background(Color(0xFF172B27)).clipToBounds()
             .pointerInput(subject.name, resetToken) {
-                detectTransformGestures(pass = PointerEventPass.Main) { centroid, delta, factor, _ ->
+                detectTransformGestures { centroid, delta, factor, _ ->
                     onTransform(factor, centroid, delta, Offset(size.width / 2f, size.height / 2f), Size(size.width.toFloat(), size.height.toFloat()))
                 }
             }
