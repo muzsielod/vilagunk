@@ -71,8 +71,8 @@ private val subjects = listOf(
 
 private val stages = listOf(
     Stage("A teljes élőlény", "méter – centiméter", "Innen indul a felfedezés. Válassz ki egy érdekes részt, és közelíts rá két ujjal!"),
-    Stage("A felszín", "centiméter – milliméter", "A felszínt valódi makrofotó mutatja. A kép nem mesterségesen rajzolt sejtmintázat."),
-    Stage("Szövetek", "milliméter – mikrométer", "A szövetek valódi mikroszkópos felvételeken láthatók. A pontos szövettípus az élőlénytől és a kiválasztott testrésztől függ."),
+    Stage("A felszín", "centiméter – milliméter", "Makrofotó egy katicáról. Ez külön felvétel, nem ugyanannak a példánynak a digitális kivágása."),
+    Stage("A fedőszárny felszíne", "elektronmikroszkóp · 400×", "Elektronmikroszkópos felvétel egy bogár fedőszárnyáról (elytron). Külön mikroszkópos minta, nem a kezdőfotón látható katicáról készült nagyítás."),
     Stage("Sejtek", "kb. 10–100 µm", "A sejtek alakja és felépítése szövetenként és élőlényenként különbözik."),
     Stage("A sejt belseje", "mikrométeres világ", "A sejtszervecskék bemutatása külön, feliratozott tudományos ábra lehet; nem egy hagyományos fénykép."),
     Stage("Molekulák", "nanométeres világ", "A molekulák szerkezetét modellekkel és mérésekkel ismerjük meg."),
