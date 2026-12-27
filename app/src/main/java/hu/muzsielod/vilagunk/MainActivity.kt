@@ -81,7 +81,18 @@ private fun VilagunkApp() {
     val selected = subjects.getOrNull(selectedIndex)
     val spot = selected?.spots?.getOrNull(spotIndex) ?: selected?.spots?.firstOrNull().orEmpty()
     val stageIndex = (ln(zoom.coerceAtLeast(1f)) / ln(2f)).toInt().coerceIn(stages.indices)
-    val stage = stages[stageIndex]
+    val stage = when {
+        spot == "Ruha" && stageIndex == 1 -> Stage("A ruha szövete", "szálak és fonalak", "A felületi mintázatot a hosszanti láncfonalak és keresztirányú vetülékfonalak szövedéke adja.")
+        spot == "Ruha" && stageIndex == 2 -> Stage("Fonalak", "milliméteres világ", "A fonal sok vékony textilszálból sodródik vagy fonódik össze. Az alapanyag lehet például pamut vagy műszál.")
+        spot == "Ruha" && stageIndex == 3 -> Stage("Textilszálak", "mikrométeres világ", "A szálak alakja és felszíne az alapanyagtól függ. A pamut cellulózrost, a poliészter mesterséges polimer.")
+        spot == "Ruha" && stageIndex == 4 -> Stage("Polimerláncok", "nanométeres világ", "A textilszálak hosszú molekulaláncokból épülnek fel. A pontos szerkezet a ruha anyagától függ.")
+        stageIndex == 3 && selected?.name == "Egysejtű élőlény" -> Stage("Csillós egysejtű", "kb. 10–300 µm", "Egy egysejtű szervezet teljes teste egyetlen sejt. A rajz egy papucsállatkához hasonló csillós egysejtű sematikus modellje.")
+        stageIndex == 3 && selected?.name == "Bogár" -> Stage("Rovarhámszövet sejtje", "kb. 10–50 µm", "A rovar kültakaróját hámsejtek alkotják, amelyek külső kutikulát választanak ki.")
+        stageIndex == 3 && selected?.name == "Kutya" -> Stage("Bőrhámsejt", "kb. 20–40 µm", "A kutya bőrének hámjában keratinociták találhatók. Ezek rétegekbe rendeződnek és védőréteget alkotnak.")
+        stageIndex == 3 && selected?.name == "Kislány" && spot == "Izom" -> Stage("Vázizomrost", "10–100 µm vastag", "A vázizom hosszú, sok sejtmagot tartalmazó izomrostokból áll.")
+        stageIndex == 3 && selected?.name == "Kislány" -> Stage("Bőrhámsejt", "kb. 20–40 µm", "A bőr felszíni rétegében lapos, sokszögletű keratinociták találhatók.")
+        else -> stages[stageIndex]
+    }
     val pagerState = rememberPagerState(pageCount = { subjects.size })
     val isLandscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
