@@ -279,12 +279,18 @@ private fun VilagunkApp() {
         val maxZoom = when (selected?.atlasId) { "dog" -> 2048f; "paramecium" -> 32f; else -> 128f }
         val nextZoom = (zoom * factor).coerceIn(1f, maxZoom)
         val applied = nextZoom / zoom
-        val rawX = centroid.x - center.x - (centroid.x - center.x - panX) * applied + delta.x
-        val rawY = centroid.y - center.y - (centroid.y - center.y - panY) * applied + delta.y
-        val maxX = (sceneSize.width * (nextZoom - 1f) / 2f).coerceAtLeast(0f)
-        val maxY = (sceneSize.height * (nextZoom - 1f) / 2f).coerceAtLeast(0f)
-        panX = rawX.coerceIn(-maxX, maxX)
-        panY = rawY.coerceIn(-maxY, maxY)
+
+        // Keep the exact point under the fingers stationary while scaling.
+        // Pan is stored in screen pixels, so the centroid-relative translation
+        // must be applied before the incremental drag delta.
+        val focal = centroid - center
+        val nextPan = focal - (focal - Offset(panX, panY)) * applied + delta
+
+        // Do not clamp against the whole viewport here: the source illustrations
+        // have different aspect ratios and such a clamp moves the focal point
+        // away from the fingers, especially near the edges.
+        panX = nextPan.x
+        panY = nextPan.y
         zoom = nextZoom
     }
 
