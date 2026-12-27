@@ -73,6 +73,7 @@ private fun VilagunkApp() {
     var panY by rememberSaveable { mutableFloatStateOf(0f) }
     var info by rememberSaveable { mutableStateOf(true) }
     var spotIndex by rememberSaveable { mutableIntStateOf(0) }
+    var resetToken by rememberSaveable { mutableIntStateOf(0) }
     val selected = subjects.getOrNull(selectedIndex)
     val spot = selected?.spots?.getOrNull(spotIndex) ?: selected?.spots?.firstOrNull().orEmpty()
     val stage = stages[(ln(zoom.coerceAtLeast(1f)) / ln(2f)).toInt().coerceIn(stages.indices)]
@@ -84,6 +85,8 @@ private fun VilagunkApp() {
         panY = 0f
         spotIndex = 0
         info = true
+        // Changing this token cancels any in-flight transform gesture.
+        resetToken++
     }
 
     BackHandler(enabled = selected != null) {
@@ -176,6 +179,7 @@ private fun VilagunkApp() {
                             subject = selected,
                             zoom = zoom,
                             pan = Offset(panX, panY),
+                            resetToken = resetToken,
                             onTransform = { factor, centroid, delta, center ->
                                 val nextZoom = (zoom * factor).coerceIn(1f, 128f)
                                 val appliedFactor = nextZoom / zoom
@@ -217,12 +221,12 @@ private fun VilagunkApp() {
 }
 
 @Composable
-private fun ZoomScene(subject: Subject, zoom: Float, pan: Offset, onTransform: (Float, Offset, Offset, Offset) -> Unit) {
+private fun ZoomScene(subject: Subject, zoom: Float, pan: Offset, resetToken: Int, onTransform: (Float, Offset, Offset, Offset) -> Unit) {
     Canvas(
         Modifier.fillMaxSize().background(
             Brush.linearGradient(listOf(subject.tint.copy(alpha = .35f), Color(0xFF526E65))),
             RoundedCornerShape(24.dp)
-        ).pointerInput(subject.name) {
+        ).pointerInput(subject.name, resetToken) {
             detectTransformGestures { centroid, delta, factor, _ ->
                 onTransform(factor, centroid, delta, Offset(size.width / 2f, size.height / 2f))
             }
