@@ -79,7 +79,8 @@ private fun VilagunkApp() {
     var resetToken by rememberSaveable { mutableIntStateOf(0) }
     val selected = subjects.getOrNull(selectedIndex)
     val spot = selected?.spots?.getOrNull(spotIndex) ?: selected?.spots?.firstOrNull().orEmpty()
-    val stage = stages[(ln(zoom.coerceAtLeast(1f)) / ln(2f)).toInt().coerceIn(stages.indices)]
+    val stageIndex = (ln(zoom.coerceAtLeast(1f)) / ln(2f)).toInt().coerceIn(stages.indices)
+    val stage = stages[stageIndex]
     val pagerState = rememberPagerState(pageCount = { subjects.size })
     val isLandscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
@@ -187,6 +188,7 @@ private fun VilagunkApp() {
                             Box(Modifier.weight(1f).fillMaxHeight()) {
                                 ZoomScene(
                                     subject = selected,
+                                    stageIndex = stageIndex,
                                     zoom = zoom,
                                     pan = Offset(panX, panY),
                                     resetToken = resetToken,
@@ -234,6 +236,7 @@ private fun VilagunkApp() {
                         Box(Modifier.weight(1f).fillMaxWidth().padding(10.dp)) {
                             ZoomScene(
                                 subject = selected,
+                                stageIndex = stageIndex,
                                 zoom = zoom,
                                 pan = Offset(panX, panY),
                                 resetToken = resetToken,
@@ -278,7 +281,7 @@ private fun VilagunkApp() {
 }
 
 @Composable
-private fun ZoomScene(subject: Subject, zoom: Float, pan: Offset, resetToken: Int, onTransform: (Float, Offset, Offset, Offset) -> Unit) {
+private fun ZoomScene(subject: Subject, stageIndex: Int, zoom: Float, pan: Offset, resetToken: Int, onTransform: (Float, Offset, Offset, Offset) -> Unit) {
     Canvas(
         Modifier.fillMaxSize().background(
             Brush.linearGradient(listOf(subject.tint.copy(alpha = .35f), Color(0xFF526E65))),
@@ -291,35 +294,162 @@ private fun ZoomScene(subject: Subject, zoom: Float, pan: Offset, resetToken: In
     ) {
         val c = Offset(size.width / 2f, size.height / 2f)
         val baseScale = minOf(size.width / 420f, size.height / 520f).coerceAtLeast(0.1f)
-        withTransform({ translate(pan.x, pan.y); scale(zoom * baseScale, zoom * baseScale, c) }) {
-            when (subject.name) {
-                "Bogár" -> {
-                    drawCircle(Color(0xFFCA3E36), 118f, c)
-                    drawCircle(Color(0xFF242B29), 39f, c + Offset(0f, -128f))
-                    drawLine(Color(0xFF252C2B), c + Offset(0f,-118f), c + Offset(0f,118f), 7f)
-                    listOf(Offset(-55f,-55f), Offset(55f,-55f), Offset(-48f,-22f), Offset(48f,-22f), Offset(-58f,45f), Offset(58f,45f)).forEach { drawCircle(Color(0xFF252C2B), 15f, c + it) }
+        // Each scientific layer occupies the same visual frame. Zoom grows within a layer,
+        // then the next explanatory illustration takes over at the next power-of-two step.
+        val layerZoom = zoom / (1 shl stageIndex).toFloat()
+        withTransform({ translate(pan.x, pan.y); scale(layerZoom * baseScale, layerZoom * baseScale, c) }) {
+            if (stageIndex == 0) {
+                when (subject.name) {
+                    "Bogár" -> {
+                        drawCircle(Color(0xFFCA3E36), 118f, c)
+                        drawCircle(Color(0xFF242B29), 39f, c + Offset(0f, -128f))
+                        drawLine(Color(0xFF252C2B), c + Offset(0f,-118f), c + Offset(0f,118f), 7f)
+                        listOf(Offset(-55f,-55f), Offset(55f,-55f), Offset(-48f,-22f), Offset(48f,-22f), Offset(-58f,45f), Offset(58f,45f)).forEach { drawCircle(Color(0xFF252C2B), 15f, c + it) }
+                    }
+                    "Kutya" -> {
+                        drawOval(Color(0xFFC58B53), Offset(c.x-120f,c.y-65f), Size(240f,190f))
+                        drawCircle(Color(0xFFD9A66F), 90f, c + Offset(0f,-112f))
+                        drawOval(Color(0xFF8C5C3B), Offset(c.x-100f,c.y-190f), Size(62f,125f))
+                        drawOval(Color(0xFF8C5C3B), Offset(c.x+38f,c.y-190f), Size(62f,125f))
+                        drawCircle(Color(0xFF3B302B), 9f, c + Offset(-28f,-120f))
+                        drawCircle(Color(0xFF3B302B), 9f, c + Offset(28f,-120f))
+                        drawOval(Color(0xFF49352B), Offset(c.x-24f,c.y-84f), Size(48f,32f))
+                    }
+                    "Kislány" -> {
+                        drawCircle(Color(0xFFE6B69D), 86f, c + Offset(0f,-115f))
+                        drawRoundRect(Color(0xFF4D91A9), Offset(c.x-112f,c.y-12f), Size(224f,250f), androidx.compose.ui.geometry.CornerRadius(62f))
+                        drawCircle(Color(0xFF513D35), 62f, c + Offset(0f,-166f), style=Stroke(18f))
+                        drawCircle(Color(0xFF3D332E), 6f, c + Offset(-28f,-120f))
+                        drawCircle(Color(0xFF3D332E), 6f, c + Offset(28f,-120f))
+                    }
+                    else -> {
+                        drawOval(Color(0xFF6AC3A3), Offset(c.x-130f,c.y-75f), Size(260f,150f))
+                        drawOval(Color(0xFFB2E7D1), Offset(c.x-100f,c.y-52f), Size(200f,104f), style=Stroke(8f))
+                        drawOval(Color(0xFF397C72), Offset(c.x-42f,c.y-30f), Size(84f,60f))
+                        drawCircle(Color(0xFF397C72), 15f, c + Offset(48f,22f))
+                    }
                 }
-                "Kutya" -> {
-                    drawOval(Color(0xFFC58B53), Offset(c.x-120f,c.y-65f), Size(240f,190f))
-                    drawCircle(Color(0xFFD9A66F), 90f, c + Offset(0f,-112f))
-                    drawOval(Color(0xFF8C5C3B), Offset(c.x-100f,c.y-190f), Size(62f,125f))
-                    drawOval(Color(0xFF8C5C3B), Offset(c.x+38f,c.y-190f), Size(62f,125f))
-                    drawCircle(Color(0xFF3B302B), 9f, c + Offset(-28f,-120f))
-                    drawCircle(Color(0xFF3B302B), 9f, c + Offset(28f,-120f))
-                    drawOval(Color(0xFF49352B), Offset(c.x-24f,c.y-84f), Size(48f,32f))
+            } else when (stageIndex) {
+                1 -> {
+                    // A close-up of biological surfaces: pores, scales and fine fibres.
+                    val surface = when (subject.name) {
+                        "Bogár" -> Color(0xFFB9473D)
+                        "Kutya" -> Color(0xFFC99A68)
+                        "Kislány" -> Color(0xFFE7B69E)
+                        else -> Color(0xFF75C8A7)
+                    }
+                    drawRect(surface, Offset(c.x-210f,c.y-260f), Size(420f,520f))
+                    for (row in -5..5) for (col in -4..4) {
+                        val x = c.x + col * 44f + if (row % 2 == 0) 0f else 20f
+                        val y = c.y + row * 46f
+                        if (subject.name == "Kutya" || subject.name == "Kislány") {
+                            drawLine(surface.copy(red=(surface.red*.78f).coerceIn(0f,1f)), Offset(x,y+15f), Offset(x+if(col%2==0) 12f else -9f,y-24f), 3f)
+                            drawCircle(Color(0xFF8F6650).copy(alpha=.35f), 3f, Offset(x,y))
+                        } else {
+                            drawCircle(Color.White.copy(alpha=.20f), 12f, Offset(x,y), style=Stroke(2f))
+                            drawCircle(Color(0xFF663E35).copy(alpha=.28f), 3f, Offset(x,y))
+                        }
+                    }
+                    if (subject.name == "Bogár") {
+                        drawLine(Color(0xFF5C2727), Offset(c.x-205f,c.y), Offset(c.x+205f,c.y), 5f)
+                    }
                 }
-                "Kislány" -> {
-                    drawCircle(Color(0xFFE6B69D), 86f, c + Offset(0f,-115f))
-                    drawRoundRect(Color(0xFF4D91A9), Offset(c.x-112f,c.y-12f), Size(224f,250f), androidx.compose.ui.geometry.CornerRadius(62f))
-                    drawCircle(Color(0xFF513D35), 62f, c + Offset(0f,-166f), style=Stroke(18f))
-                    drawCircle(Color(0xFF3D332E), 6f, c + Offset(-28f,-120f))
-                    drawCircle(Color(0xFF3D332E), 6f, c + Offset(28f,-120f))
+                2 -> {
+                    // A tissue-like arrangement: many neighbouring cells working together.
+                    for (row in -3..3) for (col in -3..3) {
+                        val p = Offset(c.x + col*62f + if(row%2==0) 0f else 31f, c.y + row*62f)
+                        drawCircle(Color(0xFFB9E0C9), 29f, p)
+                        drawCircle(Color(0xFF4F9B83), 29f, p, style=Stroke(3f))
+                        drawCircle(Color(0xFF587EAA), 8f, p + Offset(2f,1f))
+                    }
+                }
+                3 -> {
+                    // One enlarged eukaryotic cell; the single-celled organism uses this as
+                    // its whole body, while animal subjects are shown at cellular scale.
+                    drawCircle(Color(0xFFB9E6D0), 184f, c)
+                    drawCircle(Color(0xFF4D9C83), 184f, c, style=Stroke(9f))
+                    drawCircle(Color(0xFF6D8FC0), 58f, c + Offset(-28f,-8f))
+                    drawCircle(Color(0xFF354E7A), 23f, c + Offset(-28f,-8f))
+                    listOf(Offset(82f,-70f),Offset(92f,48f),Offset(-95f,75f),Offset(-92f,-92f)).forEach {
+                        drawOval(Color(0xFFE9A66F), Offset(c.x+it.x-22f,c.y+it.y-12f), Size(44f,24f))
+                        drawOval(Color(0xFFB66D45), Offset(c.x+it.x-22f,c.y+it.y-12f), Size(44f,24f), style=Stroke(3f))
+                    }
+                    for (i in 0..18) {
+                        val x = c.x - 125f + (i%5)*58f
+                        val y = c.y - 115f + (i/5)*65f
+                        drawCircle(Color(0xFF4F8E78), 3f, Offset(x,y))
+                    }
+                }
+                4 -> {
+                    // Cell interior: nucleus, mitochondria, endoplasmic reticulum and ribosomes.
+                    drawCircle(Color(0xFFB9E6D0), 196f, c)
+                    drawCircle(Color(0xFF4D9C83), 196f, c, style=Stroke(8f))
+                    drawCircle(Color(0xFF789BCB), 78f, c + Offset(-38f,-12f))
+                    drawCircle(Color(0xFF354E7A), 28f, c + Offset(-38f,-12f))
+                    for (i in 0..5) {
+                        val y = c.y - 105f + i*30f
+                        drawLine(Color(0xFF477E9B), Offset(c.x+45f,y), Offset(c.x+145f,y+if(i%2==0) 12f else -12f), 5f)
+                    }
+                    listOf(Offset(110f,-95f),Offset(112f,70f),Offset(-125f,92f),Offset(-125f,-110f)).forEach {
+                        drawOval(Color(0xFFE9A66F), Offset(c.x+it.x-32f,c.y+it.y-18f), Size(64f,36f))
+                        drawLine(Color(0xFFB66D45), Offset(c.x+it.x-20f,c.y+it.y), Offset(c.x+it.x+20f,c.y+it.y), 3f)
+                    }
+                    for (i in 0..35) {
+                        val x = c.x - 150f + (i%9)*36f
+                        val y = c.y - 150f + (i/9)*78f
+                        drawCircle(Color(0xFF416E64), 3f, Offset(x,y))
+                    }
+                }
+                5 -> {
+                    // Schematic DNA double helix: two backbones joined by base-pair rungs.
+                    for (i in 0..18) {
+                        val y = c.y - 210f + i*23f
+                        val phase = i * 0.62f
+                        val x1 = c.x + kotlin.math.sin(phase)*82f
+                        val x2 = c.x - kotlin.math.sin(phase)*82f
+                        if (i > 0) {
+                            val py = y - 23f
+                            val p1 = c.x + kotlin.math.sin((i-1)*0.62f)*82f
+                            val p2 = c.x - kotlin.math.sin((i-1)*0.62f)*82f
+                            drawLine(Color(0xFF398B83), Offset(p1,py), Offset(x1,y), 9f)
+                            drawLine(Color(0xFF4E77B5), Offset(p2,py), Offset(x2,y), 9f)
+                        }
+                        drawLine(Color(0xFFE5B45F), Offset(x1,y), Offset(x2,y), 6f)
+                        drawCircle(Color(0xFF398B83), 8f, Offset(x1,y))
+                        drawCircle(Color(0xFF4E77B5), 8f, Offset(x2,y))
+                    }
+                }
+                6 -> {
+                    // Modern schematic atom model: a compact nucleus and diffuse orbitals,
+                    // not electrons travelling on literal planetary tracks.
+                    drawOval(Color(0xFF7FA6D8).copy(alpha=.12f), Offset(c.x-170f,c.y-95f), Size(340f,190f))
+                    drawOval(Color(0xFF7FA6D8).copy(alpha=.18f), Offset(c.x-95f,c.y-170f), Size(190f,340f))
+                    drawOval(Color(0xFF527DB2), Offset(c.x-38f,c.y-38f), Size(76f,76f))
+                    for (i in 0..7) {
+                        val angle = i * (Math.PI/4.0)
+                        val p = Offset(c.x + kotlin.math.cos(angle).toFloat()*27f, c.y + kotlin.math.sin(angle).toFloat()*27f)
+                        drawCircle(if(i%2==0) Color(0xFFD66F62) else Color(0xFFE6C16D), 13f, p)
+                    }
+                    drawCircle(Color(0xFF397FBA), 12f, Offset(c.x+130f,c.y-45f))
+                    drawCircle(Color(0xFF397FBA), 12f, Offset(c.x-80f,c.y+135f))
                 }
                 else -> {
-                    drawOval(Color(0xFF6AC3A3), Offset(c.x-130f,c.y-75f), Size(260f,150f))
-                    drawOval(Color(0xFFB2E7D1), Offset(c.x-100f,c.y-52f), Size(200f,104f), style=Stroke(8f))
-                    drawOval(Color(0xFF397C72), Offset(c.x-42f,c.y-30f), Size(84f,60f))
-                    drawCircle(Color(0xFF397C72), 15f, c + Offset(48f,22f))
+                    // Conceptual proton model: three valence quarks bound by gluon fields.
+                    drawCircle(Color(0xFFB9D7E8), 178f, c)
+                    drawCircle(Color(0xFF477DA3), 178f, c, style=Stroke(8f))
+                    val q1 = c + Offset(-72f,-48f)
+                    val q2 = c + Offset(76f,-54f)
+                    val q3 = c + Offset(0f,82f)
+                    drawLine(Color(0xFFB45F56), q1, q2, 13f)
+                    drawLine(Color(0xFFB45F56), q2, q3, 13f)
+                    drawLine(Color(0xFFB45F56), q3, q1, 13f)
+                    drawCircle(Color(0xFFE47767), 48f, q1)
+                    drawCircle(Color(0xFFE7BE63), 48f, q2)
+                    drawCircle(Color(0xFF6A9EC9), 48f, q3)
+                    for (i in 0..11) {
+                        val a = i * (Math.PI/6.0)
+                        drawCircle(Color.White.copy(alpha=.65f), 5f, Offset(c.x+kotlin.math.cos(a).toFloat()*135f,c.y+kotlin.math.sin(a).toFloat()*135f))
+                    }
                 }
             }
         }
