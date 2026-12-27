@@ -7,6 +7,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -430,6 +432,7 @@ private fun ZoomScene(subject: Subject, stageIndex: Int, spot: String, zoom: Flo
         else -> "img/paramecium.jpg"
     }
     val bitmap = rememberAtlasImage(imageName)
+    Crossfade(targetState = bitmap, animationSpec = tween(durationMillis = 260), label = "atlas-layer-transition") { layerBitmap ->
     Canvas(
         Modifier.fillMaxSize().clipToBounds().background(Color.White).pointerInput(subject.name, resetToken) {
             detectTransformGestures { centroid, delta, factor, _ ->
@@ -441,8 +444,11 @@ private fun ZoomScene(subject: Subject, stageIndex: Int, spot: String, zoom: Flo
         // Keep the original photo at its decoded pixel dimensions. The previous
         // 420x520 intermediate frame downsampled detailed source illustrations
         // before enlarging them to the phone viewport, which made them look soft.
-        val photoScale = if (stageIndex == 0 && bitmap != null) {
-            minOf(size.width / bitmap.width.toFloat(), size.height / bitmap.height.toFloat()).coerceAtLeast(0.0001f)
+        // Fit every atlas image independently into the full available viewport.
+        // This preserves its original aspect ratio instead of forcing a square or
+        // a fixed 420x520 frame. The same fit rule is used at every zoom level.
+        val photoScale = if (layerBitmap != null) {
+            minOf(size.width / layerBitmap.width.toFloat(), size.height / layerBitmap.height.toFloat()).coerceAtLeast(0.0001f)
         } else {
             minOf(size.width / 420f, size.height / 520f).coerceAtLeast(0.1f)
         }
@@ -450,26 +456,15 @@ private fun ZoomScene(subject: Subject, stageIndex: Int, spot: String, zoom: Flo
         // then the next explanatory illustration takes over at the next power-of-two step.
         val layerZoom = zoom / (1 shl stageIndex).toFloat()
         withTransform({ translate(pan.x, pan.y); scale(layerZoom * photoScale, layerZoom * photoScale, c) }) {
-            if (stageIndex == 0) {
-                if (bitmap != null) {
-                    drawImage(
-                        image = bitmap,
-                        dstOffset = IntOffset(
-                            (size.width / photoScale - bitmap.width).roundToInt() / 2,
-                            (size.height / photoScale - bitmap.height).roundToInt() / 2
-                        ),
-                        dstSize = IntSize(bitmap.width, bitmap.height)
-                    )
-                }
-            } else if (subject.atlasId == "dog" && bitmap != null) {
-                // Use the complete ordered dog atlas, preserving each image's aspect ratio.
-                val fit = minOf(420f / bitmap.width.toFloat(), 520f / bitmap.height.toFloat())
-                val dstWidth = (bitmap.width * fit).roundToInt()
-                val dstHeight = (bitmap.height * fit).roundToInt()
+            if (layerBitmap != null) {
+                val image = layerBitmap
                 drawImage(
-                    image = bitmap,
-                    dstOffset = IntOffset((c.x - dstWidth / 2f).roundToInt(), (c.y - dstHeight / 2f).roundToInt()),
-                    dstSize = IntSize(dstWidth, dstHeight)
+                    image = image,
+                    dstOffset = IntOffset(
+                        ((size.width / photoScale - image.width) / 2f).roundToInt(),
+                        ((size.height / photoScale - image.height) / 2f).roundToInt()
+                    ),
+                    dstSize = IntSize(image.width, image.height)
                 )
             } else when (stageIndex) {
                 1 -> {
