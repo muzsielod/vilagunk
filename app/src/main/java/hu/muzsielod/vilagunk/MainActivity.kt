@@ -338,8 +338,8 @@ private fun ZoomScene(subject: Subject, stageIndex: Int, spot: String, zoom: Flo
                         (tap.y - center.y - pan.y) / scale
                     )
                     val hit = hotspotPositions(subject).mapIndexed { index, point ->
-                        index to kotlin.math.hypot(modelPoint.x - point.x, modelPoint.y - point.y)
-                    }.filter { it.first > 0 && it.second <= 52f }.minByOrNull { it.second }?.first
+                        index to kotlin.math.hypot((modelPoint.x - point.x).toDouble(), (modelPoint.y - point.y).toDouble())
+                    }.filter { it.first > 0 && it.second <= 52.0 }.minByOrNull { it.second }?.first
                     if (hit != null) onHotspotTap(hit)
                 }
             }
