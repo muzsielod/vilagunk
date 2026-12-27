@@ -296,9 +296,12 @@ private fun VilagunkApp() {
                         TextButton(onClick = { showCredits = true }) { Text("Képek", fontSize = 13.sp) }
                         TextButton(onClick = { resetExploration() }) { Text("Újrakezdés", fontSize = 13.sp) }
                     }
-                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        selected.spots.forEachIndexed { index, item ->
-                            FilterChip(selected = spotIndex == index, onClick = { selectSpot(index) }, label = { Text(item.label) })
+                    Column(Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 4.dp)) {
+                        Text("Felfedezhető részek", Modifier.padding(start = 14.dp, bottom = 2.dp), color = Color(0xFF68766F), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            selected.spots.forEachIndexed { index, item ->
+                                FilterChip(selected = spotIndex == index, onClick = { selectSpot(index) }, label = { Text(item.label) })
+                            }
                         }
                     }
                     if (isLandscape) {
@@ -411,20 +414,9 @@ private fun PhotoZoomScene(
                 translationY = pan.y
             }) {
                 Image(bitmap, contentDescription = "${subject.name} – ${stageIndex + 1}. nagyítási szint", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
-                if (stageIndex == 0) {
-                    subject.spots.forEachIndexed { index, item ->
-                        if (index > 0) {
-                            Box(
-                                Modifier.offset(x = imageWidth * item.x - 15.dp, y = imageHeight * item.y - 15.dp)
-                                    .size(30.dp).clip(CircleShape).background(Color(0xAA174E46))
-                                    .clickable { onHotspotTap(index) },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Box(Modifier.size(12.dp).clip(CircleShape).background(Color.White))
-                            }
-                        }
-                    }
-                }
+                // The provided reference diagrams contain embedded callouts.
+                // Until clean artwork is integrated, anatomy parts are selected
+                // through the interactive label chips above the image.
             }
         } else {
             Column(Modifier.align(Alignment.Center).padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
