@@ -95,11 +95,16 @@ private fun VilagunkApp() {
     }
     val pagerState = rememberPagerState(pageCount = { subjects.size })
     val isLandscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    LaunchedEffect(isLandscape) {
+        // Keep the zoom level, but recenter the scene after its viewport changes.
+        panX = 0f
+        panY = 0f
+    }
 
     fun updateTransform(factor: Float, centroid: Offset, delta: Offset, center: Offset, sceneSize: Size) {
         val nextZoom = (zoom * factor).coerceIn(1f, 128f)
         val nextStage = (ln(nextZoom) / ln(2f)).toInt().coerceIn(stages.indices)
-        val baseScale = minOf(sceneSize.width / 420f, sceneSize.height / 520f).coerceAtLeast(0.1f)
+        val baseScale = maxOf(sceneSize.width / 420f, sceneSize.height / 520f).coerceAtLeast(0.1f)
         val layerScale = baseScale * (nextZoom / (1 shl nextStage).toFloat())
         val appliedFactor = nextZoom / zoom
         val rawX = centroid.x - center.x - (centroid.x - center.x - panX) * appliedFactor + delta.x
@@ -308,7 +313,7 @@ private fun ZoomScene(subject: Subject, stageIndex: Int, spot: String, zoom: Flo
         }
     ) {
         val c = Offset(size.width / 2f, size.height / 2f)
-        val baseScale = minOf(size.width / 420f, size.height / 520f).coerceAtLeast(0.1f)
+        val baseScale = maxOf(size.width / 420f, size.height / 520f).coerceAtLeast(0.1f)
         // Each scientific layer occupies the same visual frame. Zoom grows within a layer,
         // then the next explanatory illustration takes over at the next power-of-two step.
         val layerZoom = zoom / (1 shl stageIndex).toFloat()
