@@ -24,7 +24,14 @@ Children choose a subject, explore it by pinch-zooming and panning, tap interest
 - Gradle Kotlin DSL
 - GPL-2.0-or-later
 
-The first milestone establishes the Android app shell and an interactive prototype. The final visual journey requires a curated, high-resolution image atlas for each subject and anatomical/material region; the prototype must not imply that a single photograph contains real microscopic detail.
+The app now uses a local photo-atlas viewer rather than generated geometric scenes. The GitHub Actions build downloads the currently licensed starter atlas and packages it into the APK, so images work offline after installation. To prepare assets for a local Android Studio build, run:
+
+```bash
+bash scripts/download-photo-atlas.sh
+gradle assembleDebug
+```
+
+The current atlas is intentionally incomplete: the ladybug has a full-animal photograph, a separate macro photograph, and a real elytron SEM image. The dog, girl, and paramecium have their own full-subject photographs; the girl subject also has a general human skin histology image. Missing zoom layers are not filled with unrelated images or repeated generic cells. The macro and SEM transitions are separate specimens/modalities, not falsely presented as one continuous photograph. See [ASSET_CREDITS.md](ASSET_CREDITS.md) for attribution and licensing.
 
 ## Build
 Open the project in Android Studio or run `gradle assembleDebug`.
