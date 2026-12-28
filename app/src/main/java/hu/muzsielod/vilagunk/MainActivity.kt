@@ -174,7 +174,7 @@ private fun atlasPath(subject: Subject, spot: String, stage: Int): String? {
     if (stage == 0) return "atlas/${subject.atlasId}/full.jpg"
     val region = when {
         spot == "Ruha" -> "fabric"
-        spot == "Egész bogár" || spot == "Páncél" || spot == "Szárny" -> "elytra"
+        spot == "Egész bogár" || spot == "Szárnyfedők" -> "elytra"
         spot == "Egész kutya" || spot == "Szőr" -> "hair"
         spot == "Egész test" || spot == "Bőr" -> "skin"
         spot == "Izom" -> "muscle"
@@ -252,9 +252,9 @@ private fun VilagunkApp() {
         spot == "Ruha" && stageIndex == 2 -> Stage("Fonalak", "milliméteres világ", "A fonal sok vékony textilszálból sodródik vagy fonódik össze.")
         spot == "Ruha" && stageIndex == 3 -> Stage("Textilszálak", "mikrométeres világ", "A szálak alakja és felszíne az alapanyagtól függ.")
         spot == "Ruha" && stageIndex == 4 -> Stage("Polimerláncok", "nanométeres világ", "A textilszálak hosszú molekulaláncokból épülnek fel.")
-        selected?.atlasId == "ladybug" && spot in listOf("Egész bogár", "Páncél", "Szárny") && stageIndex == 1 ->
+        selected?.atlasId == "ladybug" && spot in listOf("Egész bogár", "Szárnyfedők") && stageIndex == 1 ->
             Stage("Katicabogár – makrofotó", "közeli fénykép", "Egy másik katicabogár külön makrofotója. A képváltás új felvételre vált, nem ugyanazon állat digitális nagyítása.")
-        selected?.atlasId == "ladybug" && spot in listOf("Egész bogár", "Páncél", "Szárny") && stageIndex == 2 ->
+        selected?.atlasId == "ladybug" && spot in listOf("Egész bogár", "Szárnyfedők") && stageIndex == 2 ->
             Stage("Bogár fedőszárnya", "elektronmikroszkóp · 400×", "Elektronmikroszkópos felvétel egy bogár fedőszárnyáról (elytron). Külön mikroszkópos minta, nem a kezdőfotón látható katicáról készült nagyítás.")
         selected?.atlasId == "girl" && spot == "Bőr" && stageIndex == 2 ->
             Stage("Emberi bőr szövettana", "fénymikroszkópos metszet", "Valódi emberi bőrmetszet, szőrtüszőkkel és bőrrétegekkel. Oktatási minta, nem a kezdőfotón szereplő személyből származik.")
@@ -280,7 +280,7 @@ private fun VilagunkApp() {
         val selectedLabel = selected.spots[index].label
         zoom = when {
             index == 0 -> 1f
-            selected.atlasId == "ladybug" && selectedLabel in listOf("Egész bogár", "Páncél", "Szárny") -> 2f
+            selected.atlasId == "ladybug" && selectedLabel in listOf("Egész bogár", "Szárnyfedők") -> 2f
             selected.atlasId == "girl" && selectedLabel == "Bőr" -> 4f
             else -> 1.5f
         }
