@@ -47,6 +47,8 @@ jobs:
       # files; no runtime network access is required.
       - name: Download offline photo atlas
         run: bash scripts/download-photo-atlas.sh
+      - name: Run unit tests
+        run: gradle testDebugUnitTest
       - name: Build debug APK
         run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
