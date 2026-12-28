@@ -91,7 +91,7 @@ private val subjects = listOf(
             Hotspot("Egész bogár",.52f,.50f,"A hétpettyes katicabogár (Coccinella septempunctata) teste fejre, torra és potrohra tagolódik; hossza általában 5–8 mm."),
             Hotspot("Fej",.50f,.26f,"A fejen találhatók az érzékszervek és a szájszervek."),
             Hotspot("Csáp",.42f,.20f,"A csápok tapintásra és szagok érzékelésére szolgálnak."),
-            Hotspot("Összetett szem",.43f,.34f,"Az összetett szem sok apró látóegységből, ommatídiumból épül fel."),
+            Hotspot("Összetett szem",.48f,.28f,"Az összetett szem sok apró látóegységből, ommatídiumból épül fel."),
             Hotspot("Előtor / tor",.50f,.38f,"A torhoz kapcsolódik a három pár ízelt láb; a szárnyak is a torhoz kötődnek."),
             Hotspot("Pajzs / Scutellum",.51f,.43f,"A scutellum a tor hátoldalán, a szárnyfedők tövénél látható kis pajzs alakú lemez."),
             Hotspot("Szárnyfedők",.50f,.61f,"A kemény, színes szárnyfedők védik az alattuk összehajtott hártyás repülőszárnyakat."),
@@ -120,20 +120,20 @@ private val subjects = listOf(
     Subject("Kislány", "👧", Color(0xFF62A9C9), "Fedezd fel az emberi test főbb részeit és érzékszerveit!",
         listOf(
             Hotspot("Egész test",.50f,.50f,"Az emberi test szervrendszerek együttműködésével működik. A képen egy gyermek testtájékai láthatók."),
-            Hotspot("Fej / haj",.56f,.18f,"A fejben található az agy és több fontos érzékszerv; a haj a fejbőr szőrtüszőiből nő."),
+            Hotspot("Fej / haj",.53f,.25f,"A fejben található az agy és több fontos érzékszerv; a haj a fejbőr szőrtüszőiből nő."),
             Hotspot("Arc / érzékszervek",.48f,.26f,"A szem, a fül, az orr és a nyelv különböző érzékszervi információkat gyűjt."),
             Hotspot("Nyak",.52f,.34f,"A nyak tartja a fejet, és összeköti azt a törzzsel."),
             Hotspot("Mellkas",.52f,.43f,"A mellkasban található a szív és a tüdő; a bordák védik ezeket a szerveket."),
-            Hotspot("Váll",.68f,.40f,"A vállízület nagy mozgástartományt biztosít a karnak."),
-            Hotspot("Kézfej / ujjak",.42f,.53f,"A kéz csontjai, izmai és inai teszik lehetővé a fogást és a finom mozgásokat."),
-            Hotspot("Felkar",.63f,.49f,"A felkar egyetlen hosszú csontja a felkarcsont."),
-            Hotspot("Alkar",.65f,.56f,"Az alkarban két csont, az orsócsont és a singcsont található."),
-            Hotspot("Törzs / has",.55f,.58f,"A törzs tartalmazza a mellkasi, hasi és kismedencei testüregeket."),
-            Hotspot("Comb",.55f,.69f,"A comb fő csontja a combcsont, a test leghosszabb csontja."),
-            Hotspot("Térd",.57f,.76f,"A térdízület összeköti a combot és a lábszárat; a térdkalács védi az ízületet."),
-            Hotspot("Lábszár",.58f,.83f,"A lábszár két csontja a sípcsont és a szárkapocscsont."),
-            Hotspot("Boka",.58f,.90f,"A bokaízület teszi lehetővé a láb fel-le mozgatását."),
-            Hotspot("Lábfej",.58f,.94f,"A lábfej csontjai és izmai támasztják a testet és segítik a járást."),
+            Hotspot("Váll",.56f,.40f,"A vállízület nagy mozgástartományt biztosít a karnak."),
+            Hotspot("Kézfej / ujjak",.43f,.59f,"A kéz csontjai, izmai és inai teszik lehetővé a fogást és a finom mozgásokat."),
+            Hotspot("Felkar",.57f,.50f,"A felkar egyetlen hosszú csontja a felkarcsont."),
+            Hotspot("Alkar",.57f,.57f,"Az alkarban két csont, az orsócsont és a singcsont található."),
+            Hotspot("Törzs / has",.52f,.57f,"A törzs tartalmazza a mellkasi, hasi és kismedencei testüregeket."),
+            Hotspot("Comb",.53f,.68f,"A comb fő csontja a combcsont, a test leghosszabb csontja."),
+            Hotspot("Térd",.53f,.75f,"A térdízület összeköti a combot és a lábszárat; a térdkalács védi az ízületet."),
+            Hotspot("Lábszár",.54f,.82f,"A lábszár két csontja a sípcsont és a szárkapocscsont."),
+            Hotspot("Boka",.54f,.87f,"A bokaízület teszi lehetővé a láb fel-le mozgatását."),
+            Hotspot("Lábfej",.55f,.90f,"A lábfej csontjai és izmai támasztják a testet és segítik a járást."),
             Hotspot("Ujjlenyomat",.12f,.62f,"Az ujjbegyek bőrlécei egyénenként változatos mintázatot alkotnak.")
         ),"girl")
 )
@@ -372,7 +372,7 @@ private fun VilagunkApp() {
                         TextButton(onClick = { resetExploration() }) { Text("Újrakezdés", fontSize = 13.sp) }
                     }
                     Column(Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 4.dp)) {
-                        Text("Felfedezhető részek", Modifier.padding(start = 14.dp, bottom = 2.dp), color = Color(0xFF68766F), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Érintsd meg a képen a jelölőt, vagy válassz a listából", Modifier.padding(start = 14.dp, bottom = 2.dp), color = Color(0xFF68766F), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             selected.spots.forEachIndexed { index, item ->
                                 FilterChip(selected = spotIndex == index, onClick = { selectSpot(index) }, label = { Text(item.label) })
