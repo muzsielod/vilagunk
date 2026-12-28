@@ -13,6 +13,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
@@ -73,17 +74,17 @@ internal fun stageIndexAfterZoom(currentStageIndex: Int, nextZoom: Float, maxSta
 private val subjects = listOf(
     Subject("Egysejtű élőlény", "🦠", Color(0xFF69A98A), "Egyetlen sejtben is elfér egy teljes élőlény. Fedezd fel a részeit!",
         listOf(
-            Hotspot("Egész papucsállatka",.50f,.50f,"A papucsállatka egyetlen sejtből álló, csillókkal mozgó egysejtű élőlény."),
-            Hotspot("Csillók",.77f,.18f,"Az apró csillók összehangolt mozgása hajtja előre az állatot, és segít a táplálék felé terelésében."),
-            Hotspot("Sejthártya / Pellicula",.78f,.25f,"A pellicula a sejthártyával együtt rugalmas, mégis megtartott alakú külső burkot alkot."),
-            Hotspot("Lüktető űröcske",.73f,.34f,"Összegyűjti és kipumpálja a fölösleges vizet; fontos a vízháztartás szabályozásában."),
-            Hotspot("Nagy mag (makronukleusz)",.70f,.43f,"A makronukleusz a sejt mindennapi működését irányító örökítőanyag nagy részét tartalmazza."),
-            Hotspot("Kis mag (mikronukleusz)",.76f,.50f,"A mikronukleusz a genetikai információ átadásában és az ivaros folyamatokban fontos."),
-            Hotspot("Sejtszáj (cytostoma)",.77f,.57f,"A sejtszáj nyílásán keresztül jutnak be a táplálékrészecskék."),
-            Hotspot("Sejtgarat",.79f,.63f,"A sejtgarat a sejtszájtól befelé vezető csatorna, amely a táplálékot a sejt belsejébe vezeti."),
-            Hotspot("Emésztő űröcske",.76f,.71f,"Az emésztő űröcskében enzimek bontják le a felvett táplálékot."),
-            Hotspot("Sejtalap (cytoproct)",.75f,.79f,"A sejtalapon keresztül távozhatnak az emésztetlen maradványok."),
-            Hotspot("Endoplazma",.57f,.80f,"A sejt belső állománya, amelyben a sejtszervecskék helyezkednek el.")
+            Hotspot("Egész papucsállatka",.51f,.53f,"A papucsállatka egyetlen sejtből álló, csillókkal mozgó egysejtű élőlény."),
+            Hotspot("Csillók",.65f,.22f,"Az apró csillók összehangolt mozgása hajtja előre az állatot, és segít a táplálék felé terelésében."),
+            Hotspot("Sejthártya / Pellicula",.64f,.30f,"A pellicula a sejthártyával együtt rugalmas, mégis megtartott alakú külső burkot alkot."),
+            Hotspot("Lüktető űröcske",.57f,.36f,"Összegyűjti és kipumpálja a fölösleges vizet; fontos a vízháztartás szabályozásában."),
+            Hotspot("Nagy mag (makronukleusz)",.50f,.50f,"A makronukleusz a sejt mindennapi működését irányító örökítőanyag nagy részét tartalmazza."),
+            Hotspot("Kis mag (mikronukleusz)",.53f,.55f,"A mikronukleusz a genetikai információ átadásában és az ivaros folyamatokban fontos."),
+            Hotspot("Sejtszáj (cytostoma)",.55f,.61f,"A sejtszáj nyílásán keresztül jutnak be a táplálékrészecskék."),
+            Hotspot("Sejtgarat",.54f,.66f,"A sejtgarat a sejtszájtól befelé vezető csatorna, amely a táplálékot a sejt belsejébe vezeti."),
+            Hotspot("Emésztő űröcske",.52f,.72f,"Az emésztő űröcskében enzimek bontják le a felvett táplálékot."),
+            Hotspot("Sejtalap (cytoproct)",.51f,.79f,"A sejtalapon keresztül távozhatnak az emésztetlen maradványok."),
+            Hotspot("Endoplazma",.47f,.74f,"A sejt belső állománya, amelyben a sejtszervecskék helyezkednek el.")
         ),"paramecium"),
     Subject("Bogár", "🐞", Color(0xFFE45B52), "Fedezd fel a hétpettyes katicabogár testfelépítését!",
         listOf(
@@ -100,21 +101,21 @@ private val subjects = listOf(
         ),"ladybug"),
     Subject("Kutya", "🐶", Color(0xFFD49A58), "Fedezd fel a kölyökkutya testét, érzékszerveit és mancsát!",
         listOf(
-            Hotspot("Egész kutya",.52f,.52f,"A házi kutya (Canis lupus familiaris) testfelépítése a futáshoz, érzékeléshez és sokféle mozgáshoz alkalmazkodott."),
-            Hotspot("Fej / arckoponya",.35f,.25f,"A koponya védi az agyat, és tartja az arc, az állkapocs és az érzékszervek szerkezetét."),
-            Hotspot("Orrtükör (Rhinarium)",.31f,.36f,"Az orrtükör szőrtelen, nedves felszínű terület az orr végén, fontos szereppel a szaglásban."),
-            Hotspot("Tapintószőrök",.28f,.42f,"A bajuszszálak és más tapintószőrök a közeli tárgyakról adnak információt."),
-            Hotspot("Fülkagyló",.51f,.25f,"A fülkagyló összegyűjti a hanghullámokat és a hallójárat felé vezeti őket."),
-            Hotspot("Nyak",.55f,.34f,"A nyak tartja a fejet; izmok, erek és idegek haladnak benne."),
-            Hotspot("Marmagasság / mar",.62f,.37f,"A mar a lapockák fölötti testtájék; a kutya magasságát hagyományosan itt mérik."),
-            Hotspot("Hát",.72f,.43f,"A hát a törzs felső része, amelyet a gerinc és az izmok támasztanak."),
-            Hotspot("Farok",.87f,.55f,"A farok a gerinc folytatása; a kommunikációban és egyensúlyozásban is szerepet játszik."),
-            Hotspot("Mellkas",.47f,.60f,"A mellkas csontos váza védi a szívet és a tüdőt."),
-            Hotspot("Has",.65f,.68f,"A hasüregben található többek között az emésztőrendszer számos szerve."),
-            Hotspot("Elülső végtag",.46f,.78f,"Az elülső végtagok a test súlyának jelentős részét viselik."),
-            Hotspot("Hátsó végtag",.79f,.77f,"A hátsó végtagok izmai adják a futás és ugrás hajtóerejének nagy részét."),
-            Hotspot("Mancs / talppárnák",.84f,.84f,"A talppárnák tompítják a lépések ütődését, a karmok segítik a kapaszkodást."),
-            Hotspot("Fogazat (tejfogak)",.20f,.61f,"A kölyökkutyának először tejfogai nőnek, amelyeket később maradó fogak váltanak fel.")
+            Hotspot("Egész kutya",.57f,.55f,"A házi kutya (Canis lupus familiaris) testfelépítése a futáshoz, érzékeléshez és sokféle mozgáshoz alkalmazkodott."),
+            Hotspot("Fej / arckoponya",.31f,.39f,"A koponya védi az agyat, és tartja az arc, az állkapocs és az érzékszervek szerkezetét."),
+            Hotspot("Orrtükör (Rhinarium)",.27f,.47f,"Az orrtükör szőrtelen, nedves felszínű terület az orr végén, fontos szereppel a szaglásban."),
+            Hotspot("Tapintószőrök",.30f,.50f,"A bajuszszálak és más tapintószőrök a közeli tárgyakról adnak információt."),
+            Hotspot("Fülkagyló",.40f,.38f,"A fülkagyló összegyűjti a hanghullámokat és a hallójárat felé vezeti őket."),
+            Hotspot("Nyak",.42f,.48f,"A nyak tartja a fejet; izmok, erek és idegek haladnak benne."),
+            Hotspot("Marmagasság / mar",.57f,.43f,"A mar a lapockák fölötti testtájék; a kutya magasságát hagyományosan itt mérik."),
+            Hotspot("Hát",.64f,.47f,"A hát a törzs felső része, amelyet a gerinc és az izmok támasztanak."),
+            Hotspot("Farok",.87f,.57f,"A farok a gerinc folytatása; a kommunikációban és egyensúlyozásban is szerepet játszik."),
+            Hotspot("Mellkas",.43f,.60f,"A mellkas csontos váza védi a szívet és a tüdőt."),
+            Hotspot("Has",.60f,.66f,"A hasüregben található többek között az emésztőrendszer számos szerve."),
+            Hotspot("Elülső végtag",.43f,.75f,"Az elülső végtagok a test súlyának jelentős részét viselik."),
+            Hotspot("Hátsó végtag",.75f,.73f,"A hátsó végtagok izmai adják a futás és ugrás hajtóerejének nagy részét."),
+            Hotspot("Mancs / talppárnák",.75f,.81f,"A talppárnák tompítják a lépések ütődését, a karmok segítik a kapaszkodást."),
+            Hotspot("Fogazat (tejfogak)",.27f,.44f,"A kölyökkutyának először tejfogai nőnek, amelyeket később maradó fogak váltanak fel.")
         ),"dog"),
     Subject("Kislány", "👧", Color(0xFF62A9C9), "Fedezd fel az emberi test főbb részeit és érzékszerveit!",
         listOf(
@@ -273,7 +274,7 @@ private fun VilagunkApp() {
         info = true
         resetToken++
     }
-    fun selectSpot(index: Int) {
+    fun selectSpot(index: Int, focusPoint: Offset? = null, sceneSize: Size? = null) {
         if (selected == null || index !in selected.spots.indices) return
         spotIndex = index
         val selectedLabel = selected.spots[index].label
@@ -285,8 +286,13 @@ private fun VilagunkApp() {
         }
         activeStageIndex = (ln(zoom.coerceAtLeast(1f)) / ln(2f)).toInt()
             .coerceIn(0, if (selected.atlasId == "dog") dogStages.lastIndex else if (selected.atlasId == "paramecium") parameciumStages.lastIndex else stages.lastIndex)
-        panX = 0f
-        panY = 0f
+        if (focusPoint != null && sceneSize != null && zoom > 1f) {
+            panX = (sceneSize.width / 2f - focusPoint.x) * zoom
+            panY = (sceneSize.height / 2f - focusPoint.y) * zoom
+        } else {
+            panX = 0f
+            panY = 0f
+        }
         resetToken++
     }
     fun updateTransform(factor: Float, centroid: Offset, delta: Offset, center: Offset, sceneSize: Size) {
@@ -376,7 +382,8 @@ private fun VilagunkApp() {
                     if (isLandscape) {
                         Row(Modifier.weight(1f).fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             Box(Modifier.weight(1f).fillMaxHeight()) {
-                                ZoomScene(selected, stageIndex, spot, zoom, Offset(panX, panY), resetToken,
+                                ZoomScene(selected, stageIndex, spot, zoom, Offset(panX, panY), resetToken, spotIndex,
+                                    onSpotSelected = { index, point, size -> selectSpot(index, point, size) },
                                     onTransform = { f, c, d, center, size -> updateTransform(f, c, d, center, size) },
                                     )
                                 ZoomReadout(zoom, stage.scale, Modifier.align(Alignment.TopEnd))
@@ -387,7 +394,8 @@ private fun VilagunkApp() {
                         }
                     } else {
                         Box(Modifier.weight(1f).fillMaxWidth().padding(10.dp)) {
-                            ZoomScene(selected, stageIndex, spot, zoom, Offset(panX, panY), resetToken,
+                            ZoomScene(selected, stageIndex, spot, zoom, Offset(panX, panY), resetToken, spotIndex,
+                                onSpotSelected = { index, point, size -> selectSpot(index, point, size) },
                                 onTransform = { f, c, d, center, size -> updateTransform(f, c, d, center, size) },
                                 )
                             ZoomReadout(zoom, stage.scale, Modifier.align(Alignment.TopEnd))
@@ -474,7 +482,7 @@ private fun DescriptionPanel(stage: Stage, part: Hotspot, modifier: Modifier = M
 }
 
 @Composable
-private fun ZoomScene(subject: Subject, stageIndex: Int, spot: String, zoom: Float, pan: Offset, resetToken: Int, onTransform: (Float, Offset, Offset, Offset, Size) -> Unit) {
+private fun ZoomScene(subject: Subject, stageIndex: Int, spot: String, zoom: Float, pan: Offset, resetToken: Int, selectedSpotIndex: Int, onSpotSelected: (Int, Offset, Size) -> Unit, onTransform: (Float, Offset, Offset, Offset, Size) -> Unit) {
     val drawingStageIndex = if (subject.atlasId == "paramecium") listOf(0, 1, 4, 5, 6, 7)[stageIndex.coerceIn(0, 5)] else stageIndex
     // The supplied starting illustration is shown only at level zero.
     // At deeper levels, use a real subject-specific atlas layer when one exists;
@@ -752,6 +760,49 @@ private fun ZoomScene(subject: Subject, stageIndex: Int, spot: String, zoom: Flo
                         drawCircle(Color.White.copy(alpha=.65f), 5f, Offset(c.x+kotlin.math.cos(a).toFloat()*135f,c.y+kotlin.math.sin(a).toFloat()*135f))
                     }
                 }
+            }
+        }
+    }
+
+    // Markers share the exact same transform as the illustration. Their positions
+    // are measured in the source image's fitted rectangle, so they remain attached
+    // to the correct anatomical feature while the image is panned or zoomed.
+    if (stageIndex == 0 && layerBitmap != null) {
+        Canvas(
+            Modifier.fillMaxSize().graphicsLayer {
+                scaleX = layerZoom
+                scaleY = layerZoom
+                translationX = pan.x
+                translationY = pan.y
+                transformOrigin = androidx.compose.ui.graphics.TransformOrigin.Center
+            }.pointerInput(subject.atlasId, resetToken, selectedSpotIndex, layerBitmap) {
+                detectTapGestures { tap ->
+                    val fit = minOf(size.width / layerBitmap.width.toFloat(), size.height / layerBitmap.height.toFloat())
+                    val imageWidth = layerBitmap.width * fit
+                    val imageHeight = layerBitmap.height * fit
+                    val left = (size.width - imageWidth) / 2f
+                    val top = (size.height - imageHeight) / 2f
+                    val hitRadius = 38.dp.toPx()
+                    val nearest = subject.spots.mapIndexed { index, item ->
+                        val point = Offset(left + item.x * imageWidth, top + item.y * imageHeight)
+                        Triple(index, point, (tap - point).getDistance())
+                    }.filter { it.third <= hitRadius }.minByOrNull { it.third }
+                    if (nearest != null) onSpotSelected(nearest.first, nearest.second, Size(size.width.toFloat(), size.height.toFloat()))
+                }
+            }
+        ) {
+            val fit = minOf(size.width / layerBitmap.width.toFloat(), size.height / layerBitmap.height.toFloat())
+            val imageWidth = layerBitmap.width * fit
+            val imageHeight = layerBitmap.height * fit
+            val left = (size.width - imageWidth) / 2f
+            val top = (size.height - imageHeight) / 2f
+            subject.spots.forEachIndexed { index, item ->
+                val point = Offset(left + item.x * imageWidth, top + item.y * imageHeight)
+                val isSelected = index == selectedSpotIndex
+                drawCircle(Color(0x4430443D), if (isSelected) 23.dp.toPx() else 19.dp.toPx(), point)
+                drawCircle(if (isSelected) Color(0xFFFFC857) else Color(0xFF2D7E70), if (isSelected) 17.dp.toPx() else 14.dp.toPx(), point)
+                drawCircle(Color.White, if (isSelected) 11.dp.toPx() else 9.dp.toPx(), point)
+                drawCircle(if (isSelected) Color(0xFFB66B17) else Color(0xFF245E54), 4.dp.toPx(), point)
             }
         }
     }
