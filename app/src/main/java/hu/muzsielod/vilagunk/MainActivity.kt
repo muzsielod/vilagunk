@@ -61,6 +61,15 @@ private data class Subject(
 )
 private data class Stage(val title: String, val scale: String, val text: String)
 
+// Keep image-layer changes stable when a pinch gesture jitters around a 2x boundary.
+internal fun stageIndexAfterZoom(currentStageIndex: Int, nextZoom: Float, maxStageIndex: Int): Int {
+    var result = currentStageIndex.coerceIn(0, maxStageIndex.coerceAtLeast(0))
+    val last = maxStageIndex.coerceAtLeast(0)
+    while (result < last && nextZoom >= (1 shl (result + 1)).toFloat() * 1.02f) result++
+    while (result > 0 && nextZoom < (1 shl result).toFloat() * 0.98f) result--
+    return result
+}
+
 private val subjects = listOf(
     Subject("Egysejtű élőlény", "🦠", Color(0xFF69A98A), "Egyetlen sejtben is elfér egy teljes élőlény. Fedezd fel a részeit!",
         listOf(
@@ -233,6 +242,7 @@ private fun VilagunkApp() {
     val selected = subjects.getOrNull(selectedIndex)
     val spot = selected?.spots?.getOrNull(spotIndex)?.label.orEmpty()
     val maxStageIndex = when (selected?.atlasId) { "dog" -> dogStages.lastIndex; "paramecium" -> parameciumStages.lastIndex; else -> stages.lastIndex }
+    val maxZoom = when (selected?.atlasId) { "dog" -> 2048f; "paramecium" -> 32f; else -> 128f }
     val stageIndex = activeStageIndex.coerceIn(0, maxStageIndex)
     val stage = when {
         selected?.atlasId == "dog" -> dogStages[stageIndex]
@@ -280,21 +290,9 @@ private fun VilagunkApp() {
         resetToken++
     }
     fun updateTransform(factor: Float, centroid: Offset, delta: Offset, center: Offset, sceneSize: Size) {
-        val maxZoom = when (selected?.atlasId) { "dog" -> 2048f; "paramecium" -> 32f; else -> 128f }
         val nextZoom = (zoom * factor).coerceIn(1f, maxZoom)
         val applied = nextZoom / zoom
-
-        // Add a small hysteresis band around each 2x layer boundary. Without it,
-        // tiny finger tremors around 2x/4x/etc. repeatedly swap the image and
-        // make the previous photo flash back during a pinch gesture.
-        while (activeStageIndex < maxStageIndex &&
-            nextZoom >= (1 shl (activeStageIndex + 1)).toFloat() * 1.02f) {
-            activeStageIndex++
-        }
-        while (activeStageIndex > 0 &&
-            nextZoom < (1 shl activeStageIndex).toFloat() * 0.98f) {
-            activeStageIndex--
-        }
+        activeStageIndex = stageIndexAfterZoom(activeStageIndex, nextZoom, maxStageIndex)
 
         // Keep the exact point under the fingers stationary while scaling.
         // Pan is stored in screen pixels, so the centroid-relative translation
@@ -307,6 +305,15 @@ private fun VilagunkApp() {
         // away from the fingers, especially near the edges.
         panX = nextPan.x
         panY = nextPan.y
+        zoom = nextZoom
+    }
+    fun changeZoomBy(factor: Float) {
+        val nextZoom = (zoom * factor).coerceIn(1f, maxZoom)
+        val applied = nextZoom / zoom
+        activeStageIndex = stageIndexAfterZoom(activeStageIndex, nextZoom, maxStageIndex)
+        // Button zoom is centred on the viewport, unlike pinch zoom which follows the fingers.
+        panX *= applied
+        panY *= applied
         zoom = nextZoom
     }
 
@@ -373,6 +380,7 @@ private fun VilagunkApp() {
                                     onTransform = { f, c, d, center, size -> updateTransform(f, c, d, center, size) },
                                     )
                                 ZoomReadout(zoom, stage.scale, Modifier.align(Alignment.TopEnd))
+                                ZoomControls(zoom, maxZoom, { changeZoomBy(0.78f) }, { changeZoomBy(1.28f) }, Modifier.align(Alignment.BottomStart).padding(8.dp))
                                 FilledTonalButton(onClick = { info = !info }, Modifier.align(Alignment.BottomEnd).padding(8.dp)) { Text(if (info) "Leírás elrejtése" else "Mit látok?") }
                             }
                             if (info) DescriptionPanel(stage, selected.spots[spotIndex], Modifier.width(230.dp).fillMaxHeight())
@@ -383,6 +391,7 @@ private fun VilagunkApp() {
                                 onTransform = { f, c, d, center, size -> updateTransform(f, c, d, center, size) },
                                 )
                             ZoomReadout(zoom, stage.scale, Modifier.align(Alignment.TopEnd))
+                            ZoomControls(zoom, maxZoom, { changeZoomBy(0.78f) }, { changeZoomBy(1.28f) }, Modifier.align(Alignment.BottomStart).padding(12.dp))
                             FilledTonalButton(onClick = { info = !info }, Modifier.align(Alignment.BottomEnd).padding(12.dp)) { Text(if (info) "Leírás elrejtése" else "Mit látok?") }
                         }
                         if (info) DescriptionPanel(stage, selected.spots[spotIndex], Modifier.fillMaxWidth())
@@ -410,6 +419,21 @@ private fun VilagunkApp() {
                     },
                     confirmButton = { TextButton(onClick = { showCredits = false }) { Text("Bezárás") } }
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ZoomControls(zoom: Float, maxZoom: Float, onZoomOut: () -> Unit, onZoomIn: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(modifier, color = Color(0xEFFFFFFF), shape = RoundedCornerShape(14.dp), shadowElevation = 3.dp) {
+        Row(Modifier.padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onZoomOut, enabled = zoom > 1.001f, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)) {
+                Text("−", fontSize = 23.sp, fontWeight = FontWeight.Bold)
+            }
+            Text("Nagyítás", fontSize = 10.sp, color = Color(0xFF52645E))
+            TextButton(onClick = onZoomIn, enabled = zoom < maxZoom * 0.999f, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)) {
+                Text("+", fontSize = 21.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
