@@ -563,7 +563,29 @@ private fun ZoomScene(subject: Subject, stageIndex: Int, spot: String, zoom: Flo
                 )
             } else when (drawingStageIndex) {
                 1 -> {
-                    if (spot == "Ruha") {
+                    if (subject.atlasId == "ladybug" && spot in listOf("Egész bogár", "Szárnyfedők")) {
+                        // Educational macro illustration of a ladybird elytron; not a photograph.
+                        drawRect(Color(0xFF8F302C), Offset(c.x-210f,c.y-260f), Size(420f,520f))
+                        drawOval(Color(0xFFCF493E), Offset(c.x-190f,c.y-225f), Size(380f,450f))
+                        drawOval(Color(0xFFE56B55), Offset(c.x-165f,c.y-205f), Size(330f,405f))
+                        drawLine(Color(0xFF762B2A), Offset(c.x,c.y-210f), Offset(c.x,c.y+205f), 7f)
+                        listOf(Offset(-82f,-105f),Offset(78f,-92f),Offset(-95f,25f),Offset(88f,35f),Offset(-55f,135f),Offset(72f,145f),Offset(0f,-165f)).forEach {
+                            drawCircle(Color(0xFF352C2B), 25f, c+it)
+                            drawCircle(Color(0xFF171E20).copy(alpha=.35f), 25f, c+it, style=Stroke(3f))
+                        }
+                    } else if (subject.atlasId == "girl" && spot == "Bőr") {
+                        // Surface relief model: shallow ridges and follicle openings.
+                        drawRect(Color(0xFFE9B99E), Offset(c.x-210f,c.y-260f), Size(420f,520f))
+                        for (row in -5..5) {
+                            val y=c.y+row*43f
+                            drawLine(Color(0xFFD59A82),Offset(c.x-205f,y),Offset(c.x+205f,y+12f),5f)
+                            for (col in -4..4) {
+                                val x=c.x+col*48f+if(row%2==0) 0f else 23f
+                                drawCircle(Color(0xFFB87968),7f,Offset(x,y+9f))
+                                drawCircle(Color(0xFFF4D1B9),3f,Offset(x-2f,y+6f))
+                            }
+                        }
+                    } else if (spot == "Ruha") {
                         // Textile surface: alternating warp and weft threads, not skin or cells.
                         drawRect(Color(0xFFB7A58C), Offset(c.x-210f,c.y-260f), Size(420f,520f))
                         for (i in -10..10) {
@@ -602,7 +624,34 @@ private fun ZoomScene(subject: Subject, stageIndex: Int, spot: String, zoom: Flo
                     }
                 }
                 2 -> {
-                    if (spot == "Ruha") {
+                    if (subject.atlasId == "ladybug" && spot in listOf("Egész bogár", "Szárnyfedők")) {
+                        // SEM-inspired cuticle microtexture: a labelled-as-model illustration, not data.
+                        drawRect(Color(0xFF4A3430), Offset(c.x-210f,c.y-260f), Size(420f,520f))
+                        for (row in -5..5) for (col in -4..4) {
+                            val p=Offset(c.x+col*48f+if(row%2==0) 0f else 24f,c.y+row*45f)
+                            drawCircle(Color(0xFFB77C58),22f,p)
+                            drawCircle(Color(0xFFE2B18A),15f,p+Offset(-4f,-4f))
+                            drawCircle(Color(0xFF392B2A),5f,p+Offset(8f,7f))
+                        }
+                        for (i in -4..4) drawLine(Color(0xFFDAA17A).copy(alpha=.55f),Offset(c.x-205f,c.y+i*51f),Offset(c.x+205f,c.y+i*51f+18f),2f)
+                    } else if (subject.atlasId == "girl" && spot == "Bőr") {
+                        // Histology teaching model: epidermis above a collagen-rich dermis.
+                        drawRect(Color(0xFFF3D5C2),Offset(c.x-210f,c.y-260f),Size(420f,520f))
+                        drawRect(Color(0xFFE9A7A0),Offset(c.x-210f,c.y-250f),Size(420f,145f))
+                        for (row in 0..3) for (col in -5..5) {
+                            val x=c.x+col*39f+if(row%2==0) 0f else 18f
+                            val y=c.y-215f+row*34f
+                            drawRoundRect(Color(0xFFB95F69),Offset(x-17f,y-12f),Size(34f,25f),androidx.compose.ui.geometry.CornerRadius(10f))
+                        }
+                        drawLine(Color(0xFF9A5862),Offset(c.x-210f,c.y-102f),Offset(c.x+210f,c.y-102f),7f)
+                        for (i in 0..22) {
+                            val x=c.x-195f+i*17f
+                            drawLine(Color(0xFFD49A91),Offset(x,c.y-75f),Offset(x+if(i%2==0) 24f else -18f,c.y+245f),3f)
+                        }
+                        drawOval(Color(0xFFC47B74),Offset(c.x-55f,c.y-80f),Size(110f,285f))
+                        drawOval(Color(0xFF8C5357),Offset(c.x-27f,c.y-55f),Size(54f,230f))
+                        drawCircle(Color(0xFFE6B7A1),28f,Offset(c.x,c.y+190f))
+                    } else if (spot == "Ruha") {
                         // Close-up of yarn: a bundle of twisted textile fibres.
                         drawCircle(Color(0xFFD8C5A5),185f,c)
                         drawCircle(Color(0xFF8D7960),185f,c,style=Stroke(7f))
@@ -645,6 +694,16 @@ private fun ZoomScene(subject: Subject, stageIndex: Int, spot: String, zoom: Flo
                             drawOval(Color(0xFF647FB4),Offset(c.x-65f,c.y-38f),Size(130f,76f))
                             drawCircle(Color(0xFF4A669B),18f,c+Offset(80f,20f))
                             drawCircle(Color(0xFF78B7A1),22f,c+Offset(-112f,42f),style=Stroke(5f))
+                        }
+                        subject.atlasId == "girl" && spot == "Bőr" -> {
+                            // Layered keratinocytes in the epidermis (schematic cross-section).
+                            for (row in 0..5) for (col in -3..3) {
+                                val p=Offset(c.x+col*55f+if(row%2==0) 0f else 27f,c.y-175f+row*65f)
+                                drawRoundRect(Color(if(row<2) 0xFFE7B3A0 else 0xFFD99483),Offset(p.x-25f,p.y-27f),Size(50f,54f),androidx.compose.ui.geometry.CornerRadius(13f))
+                                drawCircle(Color(0xFF815B77),9f,p)
+                                drawCircle(Color(0xFFB7D1E4).copy(alpha=.6f),3f,p+Offset(-3f,-3f))
+                            }
+                            drawLine(Color(0xFF9C665D),Offset(c.x-205f,c.y-218f),Offset(c.x+205f,c.y-218f),8f)
                         }
                         subject.name == "Bogár" -> {
                             // Insect epidermal cell under the cuticle.
