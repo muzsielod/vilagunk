@@ -134,6 +134,7 @@ private val subjects = listOf(
             Hotspot("Lábszár",.54f,.82f,"A lábszár két csontja a sípcsont és a szárkapocscsont."),
             Hotspot("Boka",.54f,.87f,"A bokaízület teszi lehetővé a láb fel-le mozgatását."),
             Hotspot("Lábfej",.55f,.90f,"A lábfej csontjai és izmai támasztják a testet és segítik a járást."),
+            Hotspot("Bőr",.62f,.55f,"A bőr külső rétegét a felhám alkotja. Véd a környezet hatásaitól, és érzékelő idegvégződéseket is tartalmaz."),
             Hotspot("Ujjlenyomat",.12f,.62f,"Az ujjbegyek bőrlécei egyénenként változatos mintázatot alkotnak.")
         ),"girl")
 )
@@ -253,11 +254,13 @@ private fun VilagunkApp() {
         spot == "Ruha" && stageIndex == 3 -> Stage("Textilszálak", "mikrométeres világ", "A szálak alakja és felszíne az alapanyagtól függ.")
         spot == "Ruha" && stageIndex == 4 -> Stage("Polimerláncok", "nanométeres világ", "A textilszálak hosszú molekulaláncokból épülnek fel.")
         selected?.atlasId == "ladybug" && spot in listOf("Egész bogár", "Szárnyfedők") && stageIndex == 1 ->
-            Stage("Katicabogár – makrofotó", "közeli fénykép", "Egy másik katicabogár külön makrofotója. A képváltás új felvételre vált, nem ugyanazon állat digitális nagyítása.")
+            Stage("A szárnyfedő felszíne", "makroszkopikus szemléltető modell", "A piros, kemény szárnyfedő védi az alatta összehajtott repülőszárnyakat. Ez a rajz a felszínt szemlélteti, nem fénykép.")
         selected?.atlasId == "ladybug" && spot in listOf("Egész bogár", "Szárnyfedők") && stageIndex == 2 ->
-            Stage("Bogár fedőszárnya", "elektronmikroszkóp · 400×", "Elektronmikroszkópos felvétel egy bogár fedőszárnyáról (elytron). Külön mikroszkópos minta, nem a kezdőfotón látható katicáról készült nagyítás.")
+            Stage("A kitines kutikula mikroszerkezete", "mikroszkopikus szemléltető modell", "A rovar külső váza kitint tartalmazó kutikulából áll. A rajz a felszín apró szerkezeti részleteit mutatja; nem valódi elektronmikroszkópos felvétel.")
+        selected?.atlasId == "girl" && spot == "Bőr" && stageIndex == 1 ->
+            Stage("A bőr felszíne", "bőrlécek és szőrtüszők", "Szemléltető ábra a felhám felszínéről. A pórusok és bőrlécek elrendezése testtájanként változik; ez nem a kezdőképen szereplő gyermek bőrének nagyítása.")
         selected?.atlasId == "girl" && spot == "Bőr" && stageIndex == 2 ->
-            Stage("Emberi bőr szövettana", "fénymikroszkópos metszet", "Valódi emberi bőrmetszet, szőrtüszőkkel és bőrrétegekkel. Oktatási minta, nem a kezdőfotón szereplő személyből származik.")
+            Stage("A bőr rétegei", "szövettani szemléltető modell", "A felhám (epidermis) és az irha (dermis) eltérő szerkezetű rétegek. Ez oktatási modell, nem valódi mikroszkópos felvét.")
         else -> stages[stageIndex]
     }
     val pagerState = rememberPagerState(pageCount = { subjects.size })
@@ -281,7 +284,7 @@ private fun VilagunkApp() {
         zoom = when {
             index == 0 -> 1f
             selected.atlasId == "ladybug" && selectedLabel in listOf("Egész bogár", "Szárnyfedők") -> 2f
-            selected.atlasId == "girl" && selectedLabel == "Bőr" -> 4f
+            selected.atlasId == "girl" && selectedLabel == "Bőr" -> 2f
             else -> 1.5f
         }
         activeStageIndex = (ln(zoom.coerceAtLeast(1f)) / ln(2f)).toInt()
